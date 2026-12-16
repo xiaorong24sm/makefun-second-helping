@@ -20,8 +20,9 @@ Built for the make.fun bounty
 
 ## How to play
 
-- **Click / tap** a difference on either plate. Found swaps get a ring, a
-  check badge and a label chip on both plates.
+- **Click / tap** a difference on either plate. Found swaps get a numbered
+  ring and check badge on both plates, with the name chip shown once, on
+  the right-hand plate, so the food stays visible.
 - **Wrong click** = the critic takes a bite (5 bites and the plate is sent
   back), your combo streak resets, and timed modes lose 8 seconds.
 - **Hint** costs 150 points and pulses a ring around one unfound swap.
