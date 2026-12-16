@@ -4,9 +4,14 @@
    art.js / screens.js, game state in main.js. */
 window.SH = window.SH || {};
 
-/* The one place the title lives, so it can be swapped in a single edit. */
+/* The one place the title lives, so it can be swapped in a single edit.
+   Title formula: proper name + second-verb causal sentence + number chain.
+   The second verb is naming the chef's swap; the price of a wrong name is
+   the critic's bite, and the steam decoy must be spared. */
 SH.TITLE = 'SECOND HELPING';
-SH.TAGLINE = 'The chef swapped it. Catch it before the critic tastes.';
+SH.TAGLINE = "Name the chef's swap before the critic bites. Spare the steam.";
+SH.FULL_TITLE = "SECOND HELPING - Name the Chef's Swap Before the Critic Bites" +
+  ' - 48 Courses / 384 Swaps / 16 Swap Kinds / 144 Recipe Cards';
 SH.BOUNTY_URL = 'https://make.fun/bounty/best-spot-the-difference-game-20261216-0400';
 
 /* ---- deterministic RNG (mulberry32) ---- */
@@ -28,7 +33,7 @@ SH.shuffle = function (rand, arr) {
   return a;
 };
 
-/* ---- the 12 swap kinds ---- */
+/* ---- the 16 swap kinds ---- */
 SH.SWAP_KINDS = [
   { id: 'missing',  name: 'Missing Ingredient', blurb: 'On the left plate, gone from the right.' },
   { id: 'extra',    name: 'Extra Ingredient',   blurb: 'The chef snuck one more onto the right.' },
@@ -42,6 +47,10 @@ SH.SWAP_KINDS = [
   { id: 'utensil',  name: 'Utensil Sides',      blurb: 'Fork and knife traded places.' },
   { id: 'garnish',  name: 'Garnish Shape',      blurb: 'The garnish was cut into a new shape.' },
   { id: 'temp',     name: 'Temperature Tag',    blurb: 'HOT, WARM or CHILLED - the tag changed.' },
+  { id: 'rim',      name: 'Rim Pattern',        blurb: 'Dots around the rim became stripes, or back.' },
+  { id: 'dots',     name: 'Sauce Dot Count',    blurb: 'Three sauce dots along the top, or six.' },
+  { id: 'napkin',   name: 'Napkin Fold',        blurb: 'Folded in a triangle here, square there.' },
+  { id: 'candle',   name: 'Candle Count',       blurb: 'One candle lit by the plate, or two.' },
 ];
 
 /* ---- component shapes the kitchen can plate ----
@@ -158,18 +167,18 @@ SH.MENUS = [
 SH.MODES = [
   { id: 'rush',    name: 'Lunch Rush',    blurb: 'Timed courses. A wrong click costs a bite and 8 seconds.' },
   { id: 'critic',  name: "Critic's Table", blurb: 'No clock. Five bites and the critic sends it back.' },
-  { id: 'banquet', name: 'Banquet',       blurb: 'All 36 courses in order, one running score.' },
+  { id: 'banquet', name: 'Banquet',       blurb: 'All 48 courses in order, one running score.' },
 ];
 
-/* Swaps per course: 5 early, 6 mid, 7 late, +1 on every sixth course.
-   Range 5-8, total across 36 courses = 222. */
-SH.swapsForCourse = function (i) {
-  return 5 + Math.floor(i / 12) + (i % 6 === 5 ? 1 : 0);
-};
-SH.TOTAL_COURSES = 36;
+/* Clean division chain, every number real and on screen:
+   6 menus x 8 courses = 48 courses, exactly 8 swaps per course,
+   48 x 8 = 384 swaps, 48 x 3 stamps = 144 recipe cards. */
+SH.COURSES_PER_MENU = 8;
+SH.swapsForCourse = function () { return 8; };
+SH.TOTAL_COURSES = SH.MENUS.length * SH.COURSES_PER_MENU;
 SH.TOTAL_SWAPS = 0;
-for (let i = 0; i < 36; i++) SH.TOTAL_SWAPS += SH.swapsForCourse(i);
-SH.TOTAL_CARDS = 108; /* 36 courses x 3 stamps */
+for (let i = 0; i < SH.TOTAL_COURSES; i++) SH.TOTAL_SWAPS += SH.swapsForCourse(i);
+SH.TOTAL_CARDS = SH.TOTAL_COURSES * 3;
 SH.STAMPS = [
   { id: 'clean',  name: 'Clean Plate',   blurb: 'Finish with zero wrong clicks.' },
   { id: 'nohint', name: 'No Hints',      blurb: 'Finish without buying a hint.' },
@@ -180,12 +189,18 @@ SH.WRONG_SECONDS = 8;
 SH.BITE_LIMIT = 5;
 
 const COURSE_NAMES = [
-  'First Seating', 'Window Table', 'Quiet Corner', 'Chef\u2019s Counter', 'Garden Door', 'Last Orders',
-  'Morning Tray', 'Counter Stool', 'Sunny Booth', 'Baker\u2019s Dozen', 'Flour Dust', 'Warm Shelf',
-  'Ember Line', 'Smoke Signal', 'Iron Skillet', 'Char Mark', 'Open Flame', 'Ash and Salt',
-  'Green Row', 'Rain Barrel', 'Herb Bed', 'Sun Patch', 'Stone Path', 'Harvest Basket',
-  'Cellar Door', 'Wax Seal', 'Aged Board', 'Quiet Vault', 'Golden Rind', 'Last Slice',
-  'Sugar Cart', 'Candle End', 'Velvet Rope', 'Encore Plate', 'Final Spoon', 'House Special',
+  /* Orchard */ 'First Seating', 'Window Table', 'Quiet Corner', 'Chef\u2019s Counter',
+  'Garden Door', 'Cider Press', 'Orchard Ladder', 'Last Orders',
+  /* Bakery */ 'Morning Tray', 'Counter Stool', 'Sunny Booth', 'Baker\u2019s Dozen',
+  'Flour Dust', 'Proofing Shelf', 'Oven Door', 'Warm Shelf',
+  /* Grill */ 'Ember Line', 'Smoke Signal', 'Iron Skillet', 'Char Mark',
+  'Open Flame', 'Coal Bed', 'Grill Gate', 'Ash and Salt',
+  /* Garden */ 'Green Row', 'Rain Barrel', 'Herb Bed', 'Sun Patch',
+  'Stone Path', 'Cold Frame', 'Seed Tray', 'Harvest Basket',
+  /* Cheese Room */ 'Cellar Door', 'Wax Seal', 'Aged Board', 'Quiet Vault',
+  'Golden Rind', 'Cave Shelf', 'Tasting Knife', 'Last Slice',
+  /* Dessert Cart */ 'Sugar Cart', 'Candle End', 'Velvet Rope', 'Encore Plate',
+  'Final Spoon', 'Silver Dome', 'Nightcap Tray', 'House Special',
 ];
 
 /* Build one course deterministically.
@@ -193,7 +208,7 @@ const COURSE_NAMES = [
              right:{...}, swaps:[{kind,label,lx,ly,rx,ry,r}] }
    Item positions are plate-local, unit circle (plate radius = 1). */
 SH.buildCourse = function (index) {
-  const menuIdx = Math.floor(index / 6);
+  const menuIdx = Math.floor(index / SH.COURSES_PER_MENU);
   const menu = SH.MENUS[menuIdx];
   const rand = SH.rng(0x5eed0000 + index * 7919 + menuIdx * 131);
   const swapCount = SH.swapsForCourse(index);
@@ -243,13 +258,21 @@ SH.buildCourse = function (index) {
   ensure(it => SH.SHAPES[it.shape].garnish, c => SH.SHAPES[c.shape].garnish);
 
   const tableNo = 3 + Math.floor(rand() * 20);
+  /* table-setting state the four newest swap kinds play with; the steam
+     is deliberately absent here - it is identical on both plates, always */
   const left = {
     items: items, sauceDir: rand() < 0.5 ? 1 : -1,
     card: 'TABLE ' + tableNo, temp: menu.temp, utensilFlip: false,
+    rimPattern: rand() < 0.5 ? 'dots' : 'stripes',
+    sauceDots: rand() < 0.5 ? 3 : 6,
+    napkinFold: rand() < 0.5 ? 'triangle' : 'square',
+    candles: rand() < 0.5 ? 1 : 2,
   };
   const right = JSON.parse(JSON.stringify({
     items: items, sauceDir: left.sauceDir, card: left.card,
     temp: left.temp, utensilFlip: false,
+    rimPattern: left.rimPattern, sauceDots: left.sauceDots,
+    napkinFold: left.napkinFold, candles: left.candles,
   }));
   /* JSON round-trip drops comp references; reattach by name */
   right.items.forEach(it => { it.comp = menu.items.find(c => c.name === it.name); });
@@ -259,7 +282,10 @@ SH.buildCourse = function (index) {
   const usedItems = new Set();
   const swaps = [];
   const pickItem = function (pred) {
-    const cands = SH.shuffle(rand, right.items.filter(it => !usedItems.has(it.id) && pred(it)));
+    /* id >= 100 marks an 'extra' item that exists only on the right plate;
+       it has no left twin, so no other swap may target it */
+    const cands = SH.shuffle(rand, right.items.filter(
+      it => it.id < 100 && !usedItems.has(it.id) && pred(it)));
     return cands.length ? cands[0] : null;
   };
   const TEMPS = ['HOT', 'WARM', 'CHILLED'];
@@ -337,6 +363,31 @@ SH.buildCourse = function (index) {
       const others = TEMPS.filter(t => t !== left.temp);
       right.temp = others[Math.floor(rand() * others.length)];
       swap = { label: 'TAG: ' + right.temp + ', NOT ' + left.temp, lx: 0.78, ly: -1.24, rx: 0.78, ry: -1.24, r: 0.32, zone: 'temp' };
+    } else if (kind === 'rim') {
+      right.rimPattern = left.rimPattern === 'dots' ? 'stripes' : 'dots';
+      swap = {
+        label: 'RIM ' + right.rimPattern.toUpperCase() + ', NOT ' + left.rimPattern.toUpperCase(),
+        lx: 0.66, ly: 0.66, rx: 0.66, ry: 0.66, r: 0.30, zone: 'rim',
+      };
+    } else if (kind === 'dots') {
+      right.sauceDots = left.sauceDots === 3 ? 6 : 3;
+      const word = n => (n === 6 ? 'SIX' : 'THREE');
+      swap = {
+        label: word(right.sauceDots) + ' SAUCE DOTS, NOT ' + word(left.sauceDots),
+        lx: 0, ly: -0.80, rx: 0, ry: -0.80, r: 0.55, zone: 'dots',
+      };
+    } else if (kind === 'napkin') {
+      right.napkinFold = left.napkinFold === 'triangle' ? 'square' : 'triangle';
+      swap = {
+        label: 'NAPKIN FOLDED ' + right.napkinFold.toUpperCase(),
+        lx: -1.17, ly: 0.78, rx: -1.17, ry: 0.78, r: 0.30, zone: 'napkin',
+      };
+    } else if (kind === 'candle') {
+      right.candles = left.candles === 1 ? 2 : 1;
+      swap = {
+        label: (right.candles === 2 ? 'TWO CANDLES, NOT ONE' : 'ONE CANDLE, NOT TWO'),
+        lx: -1.17, ly: -0.97, rx: -1.17, ry: -0.97, r: 0.30, zone: 'candle',
+      };
     }
     if (swap) { swap.kind = kind; swap.found = false; swaps.push(swap); }
   }

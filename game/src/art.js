@@ -284,6 +284,64 @@ SH.drawSetting = function (ctx, course, side, cx, t, reduced) {
   SH.rr(ctx, cx - R - 74, cy - R - 46, (R + 74) * 2, R * 2 + 80, 34);
   ctx.strokeStyle = 'rgba(255,240,200,0.35)'; ctx.lineWidth = 2; ctx.stroke();
 
+  /* napkin, bottom-left of the placemat: triangle fold vs square fold.
+     Same cloth either way - only the silhouette and crease change. */
+  ctx.save();
+  ctx.translate(cx - R - 34, cy + R - 44);
+  ctx.rotate(-0.12);
+  ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+  ctx.beginPath();
+  if (data.napkinFold === 'triangle') {
+    ctx.moveTo(-36, 30); ctx.lineTo(36, 30); ctx.lineTo(0, -38);
+  } else {
+    ctx.rect(-33, -33, 66, 66);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#fff8e8'; ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = menu.rim; ctx.lineWidth = 3.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(138,90,30,0.55)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (data.napkinFold === 'triangle') {
+    ctx.moveTo(0, -38); ctx.lineTo(0, 30);
+    ctx.moveTo(-18, -4); ctx.lineTo(18, -4);
+  } else {
+    ctx.moveTo(-33, -33); ctx.lineTo(33, 33);
+    ctx.moveTo(-33, 33); ctx.lineTo(33, -33);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  /* candle(s), top-left of the placemat: one lit, or two. The flame is
+     ambient dressing only - the count is the swap, never the flicker. */
+  const candleBaseY = cy - R + 30;
+  const candleXs = data.candles === 2 ? [cx - R - 52, cx - R - 16] : [cx - R - 34];
+  candleXs.forEach((candleX, ci) => {
+    const bodyH = ci === 0 ? 46 : 34;
+    const topY = candleBaseY - bodyH;
+    const glow = ctx.createRadialGradient(candleX, topY - 14, 2, candleX, topY - 14, 44);
+    glow.addColorStop(0, 'rgba(255,196,64,0.5)');
+    glow.addColorStop(1, 'rgba(255,196,64,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(candleX, topY - 14, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(candleX, candleBaseY + 3, 21, 6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#8a5a1e'; ctx.fill();
+    SH.rr(ctx, candleX - 10, topY, 20, bodyH, 4);
+    ctx.fillStyle = '#fff3d6'; ctx.fill();
+    ctx.strokeStyle = 'rgba(138,90,30,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = menu.rim;
+    ctx.fillRect(candleX - 10, topY + 8, 20, 5);
+    /* flame: still teardrop, identical shape on both plates */
+    ctx.beginPath();
+    ctx.moveTo(candleX, topY - 26);
+    ctx.quadraticCurveTo(candleX + 8, topY - 12, candleX + 5, topY - 4);
+    ctx.quadraticCurveTo(candleX, topY + 1, candleX - 5, topY - 4);
+    ctx.quadraticCurveTo(candleX - 8, topY - 12, candleX, topY - 26);
+    ctx.fillStyle = '#ff9d2e'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(candleX, topY - 8, 3.2, 6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffe58a'; ctx.fill();
+  });
+
   /* utensils: fork left / knife right, unless swapped */
   const forkX = data.utensilFlip ? cx + R + 40 : cx - R - 40;
   const knifeX = data.utensilFlip ? cx - R - 40 : cx + R + 40;
@@ -304,6 +362,26 @@ SH.drawSetting = function (ctx, course, side, cx, t, reduced) {
   /* slightly deeper well so pale components keep their edge against it */
   ctx.fillStyle = 'rgba(150,110,60,0.13)'; ctx.fill();
 
+  /* rim pattern: a ring of bold dots, or radial stripes. Drawn before the
+     food so components sit on top; the gaps still read at thumbnail size. */
+  ctx.save();
+  ctx.fillStyle = menu.rim; ctx.strokeStyle = menu.rim;
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    if (data.rimPattern === 'dots') {
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * R * 0.925, cy + Math.sin(a) * R * 0.925, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.lineWidth = 6.5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * R * 0.885, cy + Math.sin(a) * R * 0.885);
+      ctx.lineTo(cx + Math.cos(a) * R * 0.965, cy + Math.sin(a) * R * 0.965);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
   /* sauce swoosh along the lower rim; direction = which end lifts */
   const dir = data.sauceDir;
   ctx.save();
@@ -319,16 +397,28 @@ SH.drawSetting = function (ctx, course, side, cx, t, reduced) {
   ctx.quadraticCurveTo(cx + dir * R * 0.72, cy + R * 0.4, cx + dir * R * 0.66, cy + R * 0.26);
   ctx.stroke();
   ctx.globalAlpha = 1;
-  ctx.fillStyle = menu.accent;
-  [[-0.72, 0.58, 7], [-0.8, 0.46, 5], [0.7, 0.62, 5]].forEach(d => {
-    ctx.beginPath();
-    ctx.arc(cx + dir * d[0] * R, cy + d[1] * R, d[2], 0, Math.PI * 2);
-    ctx.fill();
-  });
   ctx.restore();
 
   /* food */
   data.items.slice().sort((a, b) => b.s - a.s).forEach(it => SH.drawItem(ctx, it, cx, cy, R));
+
+  /* sauce dots: exactly 3 or exactly 6, plated in an arc along the top
+     inner rim and drawn over the food so the count is never hidden */
+  ctx.save();
+  for (let i = 0; i < data.sauceDots; i++) {
+    const a = Math.PI * (1.28 + 0.44 * (data.sauceDots === 1 ? 0.5 : i / (data.sauceDots - 1)));
+    const dx = cx + Math.cos(a) * R * 0.84;
+    const dy = cy + Math.sin(a) * R * 0.84;
+    ctx.beginPath(); ctx.arc(dx + 2, dy + 3, 9.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(60,40,20,0.3)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(dx, dy, 9.5, 0, Math.PI * 2);
+    /* rim colour, not the pale accent: the count must read on cream */
+    ctx.fillStyle = menu.rim; ctx.fill();
+    ctx.strokeStyle = 'rgba(43,28,16,0.85)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(dx - 3, dy - 3, 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fill();
+  }
+  ctx.restore();
 
   /* Steam: three fat curling wisps per plate, drawn in three passes
      (soft glow, body, bright core) so they read in a still frame.
@@ -409,8 +499,9 @@ SH.drawSetting = function (ctx, course, side, cx, t, reduced) {
   ctx.restore();
 };
 
-/* found marker: ring + label chip */
-SH.drawFound = function (ctx, x, y, r, label, pop, chipDy) {
+/* found marker: numbered ring + check badge + label chip. The number is
+   the swap's place in the course, so a still frame reads as a checklist. */
+SH.drawFound = function (ctx, x, y, r, label, pop, chipDy, num) {
   const rr = r * (0.7 + 0.3 * pop);
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2);
@@ -425,6 +516,14 @@ SH.drawFound = function (ctx, x, y, r, label, pop, chipDy) {
   ctx.beginPath();
   ctx.moveTo(bx - 6, by); ctx.lineTo(bx - 1.5, by + 5); ctx.lineTo(bx + 7, by - 5);
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.stroke();
+  /* number badge, opposite the check */
+  if (num) {
+    const nx = x - rr * 0.72, ny = y - rr * 0.72;
+    ctx.beginPath(); ctx.arc(nx, ny, 15, 0, Math.PI * 2);
+    ctx.fillStyle = '#c22f2f'; ctx.fill();
+    ctx.strokeStyle = '#fff8e8'; ctx.lineWidth = 3; ctx.stroke();
+    SH.text(ctx, String(num), nx, ny + 1, 18, '#ffffff', 'center', 900);
+  }
   ctx.restore();
   if (label) {
     const cy = chipDy !== undefined ? chipDy : y + (y > 430 ? rr + 26 : -rr - 26);

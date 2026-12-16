@@ -1,5 +1,11 @@
 'use strict';
-/* SECOND HELPING - game state, play screen, input, screenshot staging. */
+/* SECOND HELPING - game state, play screen, input, screenshot staging.
+   Motion personality: Playful (one archetype, everywhere). Signature
+   ease-out-back pop for a caught swap (240ms), chip stagger 40ms, wrong
+   shake 320ms with two-three oscillations, hint pulse as secondary motion,
+   steam as the ambient layer. At most a third of the screen moves at once:
+   hero = the caught ring, everything else waits its turn. Reduced-motion
+   preference stills the shake and the steam. */
 window.SH = window.SH || {};
 
 const G = SH.G = {
@@ -28,11 +34,11 @@ G.cardCount = function () {
   return n;
 };
 G.nextCourse = function () {
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < SH.TOTAL_COURSES; i++) {
     const s = G.save.stamps[i];
     if (!s || !s.some(Boolean)) return Math.min(i, G.save.unlocked);
   }
-  return 35;
+  return SH.TOTAL_COURSES - 1;
 };
 G.show = function (screen) { G.screen = screen; SH.audio.click(); };
 
@@ -62,7 +68,7 @@ function endCourse(won) {
   if (won) {
     const prev = G.save.stamps[G.courseIndex] || [false, false, false];
     G.save.stamps[G.courseIndex] = stamps.map((s, i) => s || prev[i]);
-    G.save.unlocked = Math.max(G.save.unlocked, Math.min(35, G.courseIndex + 1));
+    G.save.unlocked = Math.max(G.save.unlocked, Math.min(SH.TOTAL_COURSES - 1, G.courseIndex + 1));
     if (!G.save.best[G.courseIndex] || score > G.save.best[G.courseIndex]) {
       G.save.best[G.courseIndex] = score;
     }
@@ -106,7 +112,7 @@ function wrongClick(x, y, steam) {
   G.streak = 0;
   if (G.timeLeft !== null) G.timeLeft = Math.max(0, G.timeLeft - SH.WRONG_SECONDS);
   G.wrongMark = { x: x, y: y, until: performance.now() + 650 };
-  G.shakeUntil = performance.now() + 180;
+  G.shakeUntil = performance.now() + 320; /* error shake: 300-400ms band */
   G.shakeSide = x < 640 ? 'left' : 'right';
   SH.audio.thud();
   say(steam ? 'STEAM MATCHES! THE CRITIC TAKES A BITE' : 'NOT A SWAP - THE CRITIC TAKES A BITE', 1700);
@@ -144,6 +150,25 @@ function handlePlayClick(x, y) {
     });
   });
   if (best) { findSwap(best); return; }
+  /* annulus fallback: the rim pattern and the sauce swoosh run around the
+     plate, so a click anywhere on that ring counts for those two kinds -
+     bottom sector belongs to the sauce, the rest of the ring to the rim */
+  for (const side of ['left', 'right']) {
+    const cx = side === 'left' ? SH.PLATE.lx : SH.PLATE.rx;
+    const dx = x - cx, dy = y - SH.PLATE.y;
+    const dist = Math.hypot(dx, dy) / SH.PLATE.R;
+    /* never steal a click that landed on a food component */
+    const onFood = G.course[side].items.some(it => !it.hidden &&
+      Math.hypot(x - (cx + it.x * SH.PLATE.R), y - (SH.PLATE.y + it.y * SH.PLATE.R)) < it.s * SH.PLATE.R * 0.95);
+    if (onFood) continue;
+    const bottomSector = dy > 0 && Math.abs(dx) < dy * 1.15;
+    const kind = bottomSector && dist > 0.5 && dist < 1.02 ? 'sauce'
+      : !bottomSector && dist > 0.84 && dist < 1.04 ? 'rim' : null;
+    if (kind) {
+      const swap = G.course.swaps.find(s => s.kind === kind && !s.found);
+      if (swap) { findSwap(swap); return; }
+    }
+  }
   const steam = [SH.PLATE.lx, SH.PLATE.rx].some(cx =>
     Math.abs(x - cx) < 100 && y > 185 && y < SH.PLATE.y - 60);
   wrongClick(x, y, steam);
@@ -158,8 +183,9 @@ function fmtTime(s) {
 function drawPlay(ctx, t) {
   const course = G.course, menu = course.menu;
   SH.drawCloth(ctx, menu);
-  const shake = (!G.reduced && performance.now() < G.shakeUntil)
-    ? Math.sin(performance.now() * 0.09) * 5 : 0;
+  const shakeLeft = G.shakeUntil - performance.now();
+  const shake = (!G.reduced && shakeLeft > 0)
+    ? Math.sin(performance.now() * 0.045) * 5 * (shakeLeft / 320) : 0;
 
   ctx.save();
   if (G.shakeSide === 'left') ctx.translate(shake, 0);
@@ -172,8 +198,12 @@ function drawPlay(ctx, t) {
 
   /* found rings on both plates, chips staggered in */
   const now = performance.now();
-  const zoneRing = { temp: 54, card: 64, utensil: 60, sauce: 58 };
+  const zoneRing = {
+    temp: 54, card: 64, utensil: 60, sauce: 58,
+    rim: 56, dots: 82, napkin: 52, candle: 52,
+  };
   const chipRects = [];
+  const chipJobs = []; /* chips draw after every ring, so none is buried */
   course.swaps.forEach((swap, i) => {
     if (!swap.found) return;
     const age = G.frozen ? 1000 : now - (swap.foundAt || 0);
@@ -205,10 +235,21 @@ function drawPlay(ctx, t) {
       chipRects.push({ x: chipX, y: chipY, w: chipW });
       ctx.save();
       ctx.globalAlpha = Math.min(1, age / 160);
-      SH.drawFound(ctx, pos.x, pos.y, ringR, age > i * 40 ? swap.label : null,
-        Math.max(0.2, pop), chipY + (1 - p) * 14);
+      SH.drawFound(ctx, pos.x, pos.y, ringR, null, Math.max(0.2, pop), 0, i + 1);
       ctx.restore();
+      if (age > i * 40) { /* 40ms stagger: one chip lands at a time */
+        chipJobs.push({
+          label: swap.label, x: chipX + chipW / 2,
+          y: chipY + (1 - p) * 14, alpha: Math.min(1, age / 160),
+        });
+      }
     });
+  });
+  chipJobs.forEach(job => {
+    ctx.save();
+    ctx.globalAlpha = job.alpha;
+    SH.chip(ctx, job.label, job.x, job.y, '#1d7a3a', '#ffffff', 16);
+    ctx.restore();
   });
 
   /* hint pulse */
@@ -240,7 +281,7 @@ function drawPlay(ctx, t) {
   ctx.fillStyle = 'rgba(16,14,10,0.88)';
   ctx.fillRect(0, 0, SH.W, 104);
   SH.text(ctx, SH.TITLE, 40, 34, 30, '#ffd23f', 'left', 900);
-  SH.text(ctx, 'COURSE ' + (course.index + 1) + ' / 36 · ' + menu.name.toUpperCase() + ' · ' + course.name,
+  SH.text(ctx, 'COURSE ' + (course.index + 1) + ' / ' + SH.TOTAL_COURSES + ' · ' + menu.name.toUpperCase() + ' · ' + course.name,
     40, 72, 19, '#fff8e8', 'left', 800);
   const remaining = course.swaps.length - G.found;
   SH.chip(ctx, remaining + ' STILL TO FIND', 640, 52, '#c22f2f', '#ffffff', 34);
@@ -267,7 +308,7 @@ function drawPlay(ctx, t) {
     ctx.strokeStyle = i < G.bites ? '#ffd23f' : '#33302a'; ctx.lineWidth = 3.5; ctx.stroke();
     if (i < G.bites) SH.text(ctx, '\u2715', x, y + 1, 19, '#ffffff', 'center', 900);
   }
-  SH.chip(ctx, 'STEAM MATCHES - SPARE IT · -1 BITE', 640, 122, '#c22f2f', '#ffffff', 17);
+  SH.chip(ctx, 'STEAM MATCHES - SPARE IT (-1 BITE)', 640, 122, '#c22f2f', '#ffffff', 18);
   SH.chip(ctx, 'COMBO x' + comboMult() + '  (streak ' + G.streak + ')', 1128, 122,
     G.streak >= 3 ? '#1d7a3a' : 'rgba(16,14,10,0.85)', '#ffffff', 17);
 
@@ -276,9 +317,9 @@ function drawPlay(ctx, t) {
     SH.chip(ctx, G.message, 640, 648, '#fff8e8', '#33302a', 20);
   }
 
-  /* bottom price tags + hint button */
-  SH.chip(ctx, G.mode === 'critic' ? 'WRONG CLICK = -1 BITE' : 'WRONG CLICK = -1 BITE · -8s',
-    196, 656, 'rgba(16,14,10,0.88)', '#ffb3ab', 16);
+  /* bottom price tag + hint button: the cost of a wrong name, in frame */
+  SH.chip(ctx, G.mode === 'critic' ? 'WRONG = CRITIC BITES -1' : 'WRONG = CRITIC BITES -1 · -8s',
+    210, 656, '#c22f2f', '#ffffff', 17);
   SH.addButton(ctx, 1006, 634, 234, 44, 'HINT  -' + SH.HINT_COST + ' PTS  (H)', useHint,
     { bg: '#2e6b9e', fg: '#ffffff', border: '#1d4a6e', size: 18 });
   SH.text(ctx, 'H hint · P pause · R restart · Esc menu', 640, 664, 15, 'rgba(255,248,232,0.85)', 'center', 700);
@@ -301,9 +342,9 @@ function drawPlay(ctx, t) {
 
 /* ---------------- staging for screenshots ---------------- */
 function seedShowcaseSave(cardsWanted) {
-  G.save = { stamps: {}, unlocked: 35, mastery: {}, best: {} };
+  G.save = { stamps: {}, unlocked: SH.TOTAL_COURSES - 1, mastery: {}, best: {} };
   void cardsWanted;
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < SH.TOTAL_COURSES; i++) {
     const h = (i * 2654435761) >>> 0;
     G.save.stamps[i] = [h % 5 < 4, (h >> 3) % 7 < 4, (h >> 6) % 4 < 3];
   }
@@ -314,13 +355,13 @@ function stage(shot) {
   G.frozen = true;
   if (shot === 'cover') {
     seedShowcaseSave(60);
-    G.startCourse(28, 'rush');
+    G.startCourse(37, 'rush'); /* Cheese Room: rim + candle swaps in frame */
     G.frozen = true;
-    /* catch 4 of 7 swaps for a deep-progress cover */
-    const order = [0, 2, 3, 5].filter(i => i < G.course.swaps.length);
+    /* catch 5 of 8 swaps for a deep-progress cover, 3 still to find */
+    const order = [0, 2, 3, 6, 7].filter(i => i < G.course.swaps.length);
     order.forEach(i => { G.course.swaps[i].found = true; G.course.swaps[i].foundAt = 0; });
-    G.found = order.length; G.streak = 4; G.bestCombo = 4;
-    G.swapPoints = 100 + 100 + 200 + 200;
+    G.found = order.length; G.streak = 5; G.bestCombo = 5;
+    G.swapPoints = 100 + 100 + 100 + 200 + 200;
     G.bites = 2; G.hints = 0; G.timeLeft = 47;
     G.message = null;
   } else if (shot === 'atlas') {
@@ -331,11 +372,11 @@ function stage(shot) {
     G.screen = 'codex';
   } else if (shot === 'settlement') {
     seedShowcaseSave(74);
-    G.startCourse(28, 'rush');
+    G.startCourse(37, 'rush');
     G.frozen = true;
     G.course.swaps.forEach(s => { s.found = true; });
     G.found = G.course.swaps.length; G.bites = 1; G.hints = 1;
-    G.streak = 5; G.bestCombo = 5; G.swapPoints = 1100; G.timeLeft = 38;
+    G.streak = 8; G.bestCombo = 8; G.swapPoints = 1500; G.timeLeft = 38;
     endCourse(true);
     G.screen = 'settlement';
   }
@@ -350,7 +391,7 @@ function boot() {
   const shot = params.get('shot');
   if (shot) stage(shot);
   else if (params.get('course')) {
-    G.startCourse(Math.max(0, Math.min(35, parseInt(params.get('course'), 10) - 1 || 0)),
+    G.startCourse(Math.max(0, Math.min(SH.TOTAL_COURSES - 1, parseInt(params.get('course'), 10) - 1 || 0)),
       params.get('mode') || 'rush');
   }
 
