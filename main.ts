@@ -1,4 +1,6 @@
-// SECOND HELPING - entry program.
+// SECOND HELPING - Name the Chef's Swap Before the Critic Bites.
+// 48 courses (6 menus x 8) / 384 swaps (8 per course) / 16 swap kinds /
+// 144 recipe cards. Entry program.
 // Copies game/ and screenshots/ into the output directory and writes
 // dossier.json with the kit's buildDossier, exactly as the bounty requires.
 // Node 22 standard library only; no build step, no network.
@@ -28,4 +30,7 @@ const dossier = buildDossier(outDir, {
   game_path_max_bytes: 1000,
 });
 writeFileSync(join(outDir, 'dossier.json'), dossier);
-console.log(`SECOND HELPING handed in: game/ + screenshots/ + dossier.json -> ${outDir}`);
+console.log(
+  `SECOND HELPING handed in: 48 courses / 384 swaps / 16 kinds / 144 cards, ` +
+  `game/ + screenshots/ + dossier.json -> ${outDir}`,
+);
