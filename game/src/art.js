@@ -128,17 +128,40 @@ SH.drawItem = function (ctx, it, cx, cy, R) {
       const a = (i / 9) * Math.PI * 2 + rand() * 0.4;
       pts.push([Math.cos(a) * r * 0.58, Math.sin(a) * r * 0.58]);
     }
+    /* fruit piles get a stem so they never read as plain blobs; the stem
+       is dressing, never part of the count */
+    if (it.name === 'GRAPES' || it.name === 'CHERRIES' || it.name === 'BERRIES' ||
+        it.name === 'BLUEBERRIES') {
+      ctx.strokeStyle = '#5c4020'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.55);
+      ctx.quadraticCurveTo(r * 0.08, -r * 0.85, r * 0.3, -r * 0.98);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(r * 0.47, -r * 0.9, r * 0.27, r * 0.13, 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#3f8f4e'; ctx.fill();
+      ctx.strokeStyle = 'rgba(43,28,16,0.8)'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
     for (let i = 0; i < it.count && i < pts.length; i++) {
       const px = pts[i][0], py = pts[i][1], pr = r * 0.42;
       ctx.beginPath(); ctx.arc(px + 3, py + 4, pr, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(60,40,20,0.28)'; ctx.fill();
       ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2);
       ctx.fillStyle = main; ctx.fill();
+      /* shaded lower crescent inside each berry: roundness at thumbnail size */
+      ctx.save();
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = 'rgba(30,16,8,0.30)';
+      ctx.beginPath(); ctx.ellipse(px, py + pr * 0.78, pr * 0.95, pr * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(43,28,16,0.88)'; ctx.lineWidth = 4.5; ctx.stroke();
       ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2);
       ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = light; ctx.globalAlpha = 0.8;
-      ctx.beginPath(); ctx.arc(px - pr * 0.35, py - pr * 0.35, pr * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(px - pr * 0.36, py - pr * 0.38, pr * 0.26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = light; ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.arc(px - pr * 0.2, py - pr * 0.22, pr * 0.42, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
     }
   } else if (it.shape === 'ring') {
@@ -158,6 +181,22 @@ SH.drawItem = function (ctx, it, cx, cy, R) {
       ctx.arc(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74, 2.4, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (it.name === 'CUCUMBER') {
+      /* pale seed ovals in the middle: a slice, not a plain ring */
+      ctx.fillStyle = '#eef7e2';
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(a) * r * 0.24, Math.sin(a) * r * 0.24,
+          r * 0.11, r * 0.06, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      /* onion ring: a second crisp ring inside the first */
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.globalAlpha = 0.65;
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
   } else if (it.shape === 'dollop') {
     for (let i = 0; i < 3; i++) {
       const w = r * (1.05 - i * 0.3), yy = r * 0.45 - i * r * 0.42;
@@ -173,9 +212,34 @@ SH.drawItem = function (ctx, it, cx, cy, R) {
     ctx.quadraticCurveTo(0, -r * 0.3, -r * 0.18, -r * 0.55);
     ctx.fillStyle = main; ctx.fill();
     ctx.strokeStyle = 'rgba(43,28,16,0.88)'; ctx.lineWidth = 4; ctx.stroke();
+    if (it.name === 'HONEY') {
+      /* one slow drip down the side, amber on amber but outlined */
+      ctx.beginPath();
+      ctx.moveTo(r * 0.62, -r * 0.1);
+      ctx.quadraticCurveTo(r * 0.92, r * 0.35, r * 0.78, r * 0.72);
+      ctx.quadraticCurveTo(r * 0.62, r * 0.95, r * 0.5, r * 0.66);
+      ctx.quadraticCurveTo(r * 0.44, r * 0.3, r * 0.62, -r * 0.1);
+      ctx.fillStyle = main; ctx.fill();
+      ctx.strokeStyle = 'rgba(43,28,16,0.88)'; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath(); ctx.arc(r * 0.66, r * 0.55, r * 0.09, 0, Math.PI * 2); ctx.fill();
+    } else if (it.name === 'JAM') {
+      ctx.fillStyle = 'rgba(255,220,225,0.9)';
+      [[-0.4, 0.35], [0.05, 0.55], [0.45, 0.3], [-0.15, 0.05], [0.3, -0.15]]
+        .forEach(([fx, fy]) => {
+          ctx.beginPath(); ctx.arc(fx * r, fy * r, r * 0.07, 0, Math.PI * 2); ctx.fill();
+        });
+    } else {
+      /* cream swirl line */
+      ctx.beginPath();
+      ctx.arc(0, r * 0.05, r * 0.55, Math.PI * 0.15, Math.PI * 1.25);
+      ctx.strokeStyle = 'rgba(160,140,110,0.8)'; ctx.lineWidth = 3; ctx.stroke();
+    }
   } else {
     shade(ctx, P[it.shape] || P.disc, main, dark, light);
-    /* per-shape detail */
+    /* per-shape detail: every component carries one unmistakable mark -
+       holes, hex cells, a pit, seeds, veins - so no two types read as
+       same-colour blobs at thumbnail size */
     ctx.strokeStyle = dark; ctx.fillStyle = dark; ctx.lineWidth = 2.2;
     if (it.shape === 'disc') {
       ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
@@ -186,48 +250,256 @@ SH.drawItem = function (ctx, it, cx, cy, R) {
         ctx.ellipse(Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42, r * 0.13, r * 0.07, a, 0, Math.PI * 2);
         ctx.fillStyle = light; ctx.fill();
       }
+      if (it.name === 'TOMATO') {
+        ctx.strokeStyle = dark; ctx.lineWidth = 2.6; ctx.globalAlpha = 0.7;
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85);
+          ctx.lineTo(-Math.cos(a) * r * 0.85, -Math.sin(a) * r * 0.85);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      } else if (it.name === 'MUSHROOM') {
+        ctx.strokeStyle = dark; ctx.lineWidth = 2.6; ctx.globalAlpha = 0.75;
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.15, Math.abs(i) * r * 0.22 + r * 0.18,
+            Math.PI * 0.15, Math.PI * 0.85);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
     } else if (it.shape === 'wedge') {
-      ctx.beginPath(); ctx.arc(-r * 0.2, 0, r * 0.72, -0.8, 0.8); ctx.stroke();
-      for (let i = -1; i <= 1; i++) {
+      if (it.name === 'CHEESE WEDGE') {
+        /* dark rind along the curved edge, then three holes */
+        ctx.beginPath(); ctx.arc(-r * 0.2, 0, r * 0.94, -0.92, 0.92);
+        ctx.strokeStyle = '#8a5a10'; ctx.lineWidth = r * 0.2; ctx.stroke();
+        [[0.28, -0.36, 0.16], [0.52, 0.3, 0.13], [-0.02, 0.34, 0.11], [0.62, -0.12, 0.09]]
+          .forEach(([fx, fy, fr]) => {
+            ctx.beginPath(); ctx.arc(fx * r, fy * r, fr * r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(146,96,10,0.6)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,240,190,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+          });
+      } else if (it.name === 'STRAWBERRY') {
+        ctx.fillStyle = 'rgba(255,240,220,0.95)';
+        [[-0.3, -0.3], [0.15, -0.45], [0.55, -0.2], [-0.05, 0.05], [0.4, 0.25],
+         [-0.35, 0.35], [0.1, 0.5]].forEach(([fx, fy]) => {
+          ctx.beginPath();
+          ctx.ellipse(fx * r, fy * r, r * 0.055, r * 0.09, 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.beginPath(); ctx.arc(-r * 0.2, 0, r * 0.94, -0.92, 0.92);
+        ctx.strokeStyle = 'rgba(126,22,22,0.55)'; ctx.lineWidth = r * 0.12; ctx.stroke();
+      } else {
+        /* apple / pear slice: coloured skin on the curve, core + pips */
+        ctx.beginPath(); ctx.arc(-r * 0.2, 0, r * 0.95, -0.93, 0.93);
+        ctx.strokeStyle = it.name === 'APPLE SLICE' ? '#c22f2f' : '#5d8a3c';
+        ctx.lineWidth = r * 0.17; ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(-r * 0.2, 0);
-        ctx.lineTo(-r * 0.2 + Math.cos(i * 0.55) * r * 0.95, Math.sin(i * 0.55) * r * 0.95);
-        ctx.globalAlpha = 0.45; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.ellipse(r * 0.05, 0, r * 0.2, r * 0.3, 0, 0, Math.PI * 2);
+        ctx.fillStyle = light; ctx.globalAlpha = 0.9; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#5c4020';
+        [[0.0, -0.1], [0.1, 0.1]].forEach(([fx, fy]) => {
+          ctx.beginPath();
+          ctx.ellipse(fx * r, fy * r, r * 0.05, r * 0.09, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
       }
     } else if (it.shape === 'leaf') {
+      /* stem, then a pale centre vein over a dark one, side veins bold */
+      ctx.strokeStyle = dark; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-r * 1.45, r * 0.12); ctx.lineTo(-r * 1.05, 0); ctx.stroke();
+      ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(-r * 1.1, 0); ctx.lineTo(r * 1.1, 0); ctx.stroke();
+      ctx.strokeStyle = light; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-r * 1.05, -1.5); ctx.lineTo(r * 1.05, -1.5); ctx.stroke();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2.6;
       for (let i = -2; i <= 2; i++) {
         if (!i) continue;
         ctx.beginPath();
         ctx.moveTo(i * r * 0.32, 0);
-        ctx.lineTo(i * r * 0.32 + r * 0.22, -r * 0.3);
+        ctx.lineTo(i * r * 0.32 + r * 0.24, -r * 0.32);
         ctx.moveTo(i * r * 0.32, 0);
-        ctx.lineTo(i * r * 0.32 + r * 0.22, r * 0.3);
-        ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.lineTo(i * r * 0.32 + r * 0.24, r * 0.32);
+        ctx.globalAlpha = 0.8; ctx.stroke(); ctx.globalAlpha = 1;
       }
     } else if (it.shape === 'strip') {
-      for (let i = -2; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.moveTo(i * r * 0.45, -r * 0.3); ctx.lineTo(i * r * 0.45 + r * 0.18, r * 0.3);
-        ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1;
+      if (it.name === 'CORN') {
+        /* kernel grid: alternating pale and deep dots in two rows */
+        for (let i = 0; i < 7; i++) {
+          for (let j = 0; j < 2; j++) {
+            ctx.beginPath();
+            ctx.arc(-r * 1.02 + i * r * 0.34, (j ? 1 : -1) * r * 0.16, r * 0.11, 0, Math.PI * 2);
+            ctx.fillStyle = (i + j) % 2 ? light : dark;
+            ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
+          }
+        }
+      } else if (it.name === 'WAFER') {
+        ctx.strokeStyle = dark; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.65;
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * r * 0.36 - r * 0.2, -r * 0.32);
+          ctx.lineTo(i * r * 0.36 + r * 0.2, r * 0.32);
+          ctx.moveTo(i * r * 0.36 + r * 0.2, -r * 0.32);
+          ctx.lineTo(i * r * 0.36 - r * 0.2, r * 0.32);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      } else {
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * r * 0.45, -r * 0.3); ctx.lineTo(i * r * 0.45 + r * 0.18, r * 0.3);
+          ctx.globalAlpha = 0.65; ctx.lineWidth = 3; ctx.stroke();
+          ctx.globalAlpha = 1; ctx.lineWidth = 2.2;
+        }
+        if (it.name === 'PEPPER STRIP') {
+          ctx.beginPath();
+          ctx.moveTo(-r * 1.05, -r * 0.13); ctx.lineTo(r * 1.05, -r * 0.13);
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 3.5; ctx.stroke();
+        }
       }
     } else if (it.shape === 'oval') {
-      for (let i = -1; i <= 1; i++) {
+      if (it.name === 'FIG HALF') {
+        /* pale seeded heart inside the dark skin */
         ctx.beginPath();
-        ctx.moveTo(i * r * 0.5 - r * 0.2, -r * 0.55);
-        ctx.lineTo(i * r * 0.5 + r * 0.2, r * 0.55);
-        ctx.globalAlpha = 0.45; ctx.lineWidth = 4; ctx.stroke();
-        ctx.globalAlpha = 1; ctx.lineWidth = 2.2;
+        ctx.ellipse(0, 0, r * 0.72, r * 0.44, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#e8b7c8'; ctx.fill();
+        ctx.strokeStyle = dark; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#a03d63';
+        [[-0.4, -0.12], [-0.12, 0.14], [0.18, -0.16], [0.45, 0.1], [0.02, -0.02],
+         [-0.28, 0.2], [0.34, -0.24]].forEach(([fx, fy]) => {
+          ctx.beginPath(); ctx.arc(fx * r, fy * r, r * 0.055, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (it.name === 'PLUM HALF') {
+        ctx.beginPath();
+        ctx.ellipse(r * 0.08, 0, r * 0.34, r * 0.24, 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = '#d9b978'; ctx.fill();
+        ctx.strokeStyle = dark; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.95, -r * 0.3);
+        ctx.quadraticCurveTo(-r * 0.4, 0, -r * 0.95, r * 0.3);
+        ctx.strokeStyle = light; ctx.lineWidth = 3; ctx.globalAlpha = 0.8;
+        ctx.stroke(); ctx.globalAlpha = 1;
+      } else {
+        /* steak: grill marks plus a pale fat edge */
+        for (let i = -1; i <= 1; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * r * 0.5 - r * 0.2, -r * 0.55);
+          ctx.lineTo(i * r * 0.5 + r * 0.2, r * 0.55);
+          ctx.globalAlpha = 0.6; ctx.lineWidth = 5; ctx.stroke();
+          ctx.globalAlpha = 1; ctx.lineWidth = 2.2;
+        }
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.02, r * 0.66, 0, Math.PI * 0.1, Math.PI * 0.75);
+        ctx.strokeStyle = '#e8d3ae'; ctx.lineWidth = r * 0.14; ctx.stroke();
       }
     } else if (it.shape === 'slice') {
       SH.rr(ctx, -r * 0.72, -r * 0.58, r * 1.44, r * 1.16, r * 0.25);
-      ctx.fillStyle = light; ctx.globalAlpha = 0.75; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = light; ctx.globalAlpha = 0.6; ctx.fill(); ctx.globalAlpha = 1;
+      if (it.name === 'CRACKER') {
+        /* baked hole grid + salt specks */
+        ctx.fillStyle = 'rgba(120,82,30,0.75)';
+        for (let i = -1; i <= 1; i++) {
+          for (let j = -1; j <= 1; j++) {
+            ctx.beginPath();
+            ctx.arc(i * r * 0.5, j * r * 0.42, r * 0.075, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        [[-0.7, -0.6], [0.25, -0.62], [0.72, 0.55], [-0.3, 0.62]].forEach(([fx, fy]) => {
+          ctx.fillRect(fx * r, fy * r, 3.5, 3.5);
+        });
+      } else {
+        /* toast crust frame inside the outline */
+        SH.rr(ctx, -r * 0.8, -r * 0.66, r * 1.6, r * 1.32, r * 0.28);
+        ctx.strokeStyle = dark; ctx.lineWidth = r * 0.13; ctx.globalAlpha = 0.8;
+        ctx.stroke(); ctx.globalAlpha = 1;
+      }
     } else if (it.shape === 'cube') {
-      SH.rr(ctx, -r * 0.8, -r * 0.8, r * 1.6, r * 0.62, r * 0.28);
-      ctx.fillStyle = light; ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1;
+      if (it.name === 'HONEYCOMB') {
+        /* amber hex cells, clipped to the cube */
+        ctx.save();
+        SH.rr(ctx, -r * 0.8, -r * 0.8, r * 1.6, r * 1.6, r * 0.28);
+        ctx.clip();
+        const hr = r * 0.34;
+        for (let row = -1; row <= 1; row++) {
+          for (let col = -1; col <= 1; col++) {
+            const hx = col * hr * 1.78 + (row % 2 ? hr * 0.89 : 0);
+            const hy = row * hr * 1.54;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
+              const px = hx + Math.cos(a) * hr, py = hy + Math.sin(a) * hr;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fillStyle = (row + col) % 2 ? 'rgba(255,210,122,0.55)' : 'rgba(185,111,20,0.35)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(122,72,10,0.85)'; ctx.lineWidth = 2.6; ctx.stroke();
+          }
+        }
+        ctx.restore();
+      } else if (it.name === 'WALNUT') {
+        ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
+        [-0.45, 0, 0.45].forEach(fx => {
+          ctx.beginPath();
+          ctx.moveTo(fx * r, -r * 0.7);
+          ctx.bezierCurveTo((fx - 0.22) * r, -r * 0.25, (fx + 0.22) * r, r * 0.25, fx * r, r * 0.7);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+      } else {
+        /* butter pat: pale top, one score line, a melt drip */
+        SH.rr(ctx, -r * 0.8, -r * 0.8, r * 1.6, r * 0.62, r * 0.28);
+        ctx.fillStyle = light; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.55, -r * 0.5); ctx.lineTo(r * 0.55, -r * 0.5);
+        ctx.strokeStyle = dark; ctx.lineWidth = 2.6; ctx.globalAlpha = 0.7;
+        ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.ellipse(r * 0.55, r * 0.62, r * 0.16, r * 0.26, 0, 0, Math.PI * 2);
+        ctx.fillStyle = main; ctx.fill();
+        ctx.strokeStyle = 'rgba(43,28,16,0.7)'; ctx.lineWidth = 2.5; ctx.stroke();
+      }
     } else if (it.shape === 'ball') {
-      ctx.beginPath(); ctx.arc(0, -r * 0.92, r * 0.14, 0, Math.PI * 2);
-      ctx.fillStyle = dark; ctx.fill();
+      if (it.name === 'OLIVE') {
+        /* dark pit dot in a pale ring, off-centre highlight from shade() */
+        ctx.beginPath(); ctx.arc(r * 0.12, r * 0.1, r * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = light; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(r * 0.12, r * 0.1, r * 0.17, 0, Math.PI * 2);
+        ctx.fillStyle = '#2c1c10'; ctx.fill();
+      } else if (it.name === 'RADISH') {
+        /* white root half + tail, pink shoulder stays on top */
+        ctx.save();
+        P.ball(); ctx.clip();
+        ctx.fillStyle = '#fff6f0';
+        ctx.fillRect(-r, r * 0.18, r * 2, r);
+        ctx.restore();
+        P.ball();
+        ctx.strokeStyle = 'rgba(43,28,16,0.88)'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.strokeStyle = '#e8d8cc'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.88);
+        ctx.quadraticCurveTo(r * 0.12, r * 1.2, -r * 0.05, r * 1.42);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.92, r * 0.3, r * 0.14, -0.3, 0, Math.PI * 2);
+        ctx.fillStyle = '#3f8f4e'; ctx.fill();
+        ctx.strokeStyle = 'rgba(43,28,16,0.8)'; ctx.lineWidth = 2.5; ctx.stroke();
+      } else {
+        /* scoop: drip scallops along the lower edge */
+        ctx.fillStyle = main;
+        [-0.55, -0.18, 0.2, 0.56].forEach((fx, i) => {
+          ctx.beginPath();
+          ctx.ellipse(fx * r, r * (0.8 + (i % 2) * 0.1), r * 0.17, r * 0.24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(43,28,16,0.75)'; ctx.lineWidth = 3; ctx.stroke();
+        });
+        ctx.beginPath(); ctx.arc(0, -r * 0.92, r * 0.14, 0, Math.PI * 2);
+        ctx.fillStyle = dark; ctx.fill();
+      }
     } else if (it.shape === 'egg') {
       ctx.beginPath(); ctx.arc(r * 0.08, -r * 0.05, r * 0.44, 0, Math.PI * 2);
       ctx.fillStyle = '#f5a623'; ctx.fill();
@@ -235,16 +507,45 @@ SH.drawItem = function (ctx, it, cx, cy, R) {
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.beginPath(); ctx.arc(-r * 0.08, -r * 0.22, r * 0.14, 0, Math.PI * 2); ctx.fill();
     } else if (it.shape === 'star') {
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
-      ctx.fillStyle = light; ctx.fill(); ctx.stroke();
+      /* inner star echo + seed centre: garnish, not a plain blob */
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        const rad = (i % 2 === 0 ? r * 0.62 : r * 0.3);
+        const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2.6; ctx.globalAlpha = 0.75;
+      ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+      ctx.fillStyle = light; ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2.2; ctx.stroke();
     } else if (it.shape === 'crescent') {
       for (let i = 0; i < 3; i++) {
         const a = Math.PI * (0.45 + i * 0.32);
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55);
         ctx.lineTo(Math.cos(a) * r * 1.0, Math.sin(a) * r * 1.0);
-        ctx.globalAlpha = 0.55; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 0.7; ctx.lineWidth = 3.2; ctx.stroke();
+        ctx.globalAlpha = 1; ctx.lineWidth = 2.2;
       }
+      if (it.name === 'CHILI') {
+        /* green stem curl at the thick end */
+        ctx.strokeStyle = '#2f7d38'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(r * 0.62, -r * 0.78);
+        ctx.quadraticCurveTo(r * 0.95, -r * 1.05, r * 0.8, -r * 1.3);
+        ctx.stroke();
+      }
+    } else if (it.shape === 'shard') {
+      /* chocolate snap lines */
+      ctx.strokeStyle = light; ctx.lineWidth = 2.6; ctx.globalAlpha = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.7, r * 0.35); ctx.lineTo(-r * 0.1, -r * 0.55);
+      ctx.lineTo(r * 0.55, -r * 0.35);
+      ctx.moveTo(-r * 0.1, -r * 0.55); ctx.lineTo(r * 0.15, r * 0.4);
+      ctx.stroke(); ctx.globalAlpha = 1;
     }
   }
   ctx.restore();
@@ -420,23 +721,25 @@ SH.drawSetting = function (ctx, course, side, cx, t, reduced) {
   }
   ctx.restore();
 
-  /* Steam: three fat curling wisps per plate, drawn in three passes
-     (soft glow, body, bright core) so they read in a still frame.
-     Shape and phase depend only on wisp index and time - never on the
-     side - so both plates steam identically. It is never a swap. */
+  /* Steam: two thin translucent wisps per plate, drawn in three passes
+     (soft glow, body, bright core) at low alpha so the food, the rings
+     and the name chips stay readable through it. Shape and phase depend
+     only on wisp index and time - never on the side - so both plates
+     steam identically. It is never a swap. Ambient layer: the slowest
+     motion on screen, and still under prefers-reduced-motion. */
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (let i = -1; i <= 1; i++) {
-    const baseX = cx + i * 104;
-    const drift = reduced ? 0 : Math.sin(t * 0.0011 + i * 1.7) * 10;
-    const phase = (reduced ? 0 : t * 0.0022) + i * 2.1;
-    const breathe = 0.92 + 0.08 * Math.sin((reduced ? 0 : t * 0.0016) + i);
+  for (let i = -1; i <= 1; i += 2) {
+    const baseX = cx + i * 92;
+    const drift = reduced ? 0 : Math.sin(t * 0.0009 + i * 1.7) * 7;
+    const phase = (reduced ? 0 : t * 0.0016) + i * 2.1;
+    const breathe = 0.9 + 0.1 * Math.sin((reduced ? 0 : t * 0.0012) + i);
     const pts = [];
     for (let s = 0; s <= 24; s++) {
       const p = s / 24;
-      const yy = cy - R * 0.44 - p * 196;
-      const xx = baseX + Math.sin(p * 4.4 + phase) * 30 * p + drift * p;
+      const yy = cy - R * 0.44 - p * 146;
+      const xx = baseX + Math.sin(p * 3.6 + phase) * 17 * p + drift * p;
       pts.push([xx, yy]);
     }
     /* segmented passes: alpha ramps up as the wisp leaves the food, so
@@ -453,21 +756,21 @@ SH.drawSetting = function (ctx, course, side, cx, t, reduced) {
         ctx.stroke();
       }
     };
-    const wCore = i === 0 ? 12 : 10.5;
-    ctx.shadowColor = 'rgba(235,245,255,0.85)';
-    ctx.shadowBlur = 18;
-    pass('rgba(220,238,255,0.36)', wCore * 2.5, 0.25, 1);
+    const wCore = 6;
+    ctx.shadowColor = 'rgba(235,245,255,0.45)';
+    ctx.shadowBlur = 8;
+    pass('rgba(220,238,255,0.14)', wCore * 2.5, 0.3, 1);
     ctx.shadowBlur = 0;
-    pass('rgba(238,248,255,0.78)', wCore * 1.65, 0.3, 1);
-    pass('rgba(255,255,255,0.94)', wCore, 0.35, 1);
+    pass('rgba(238,248,255,0.30)', wCore * 1.65, 0.35, 1);
+    pass('rgba(255,255,255,0.40)', wCore, 0.4, 1);
     /* puff where the wisp dissolves, same spot on both plates */
     const tip = pts[pts.length - 1];
-    const puff = ctx.createRadialGradient(tip[0], tip[1], 2, tip[0], tip[1], 30);
-    puff.addColorStop(0, 'rgba(255,255,255,0.85)');
+    const puff = ctx.createRadialGradient(tip[0], tip[1], 2, tip[0], tip[1], 18);
+    puff.addColorStop(0, 'rgba(255,255,255,0.38)');
     puff.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.globalAlpha = breathe;
     ctx.fillStyle = puff;
-    ctx.beginPath(); ctx.arc(tip[0], tip[1], 30, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(tip[0], tip[1], 18, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
   }
   ctx.restore();

@@ -196,7 +196,9 @@ function drawPlay(ctx, t) {
   SH.drawSetting(ctx, course, 'right', SH.PLATE.rx, t, G.reduced);
   ctx.restore();
 
-  /* found rings on both plates, chips staggered in */
+  /* found rings + numbered check badges on BOTH plates, but the name
+     chip is drawn ONCE per swap, anchored to the right plate: ten green
+     pills said everything twice and buried the food. Chips stagger in. */
   const now = performance.now();
   const zoneRing = {
     temp: 54, card: 64, utensil: 60, sauce: 58,
@@ -204,6 +206,25 @@ function drawPlay(ctx, t) {
   };
   const chipRects = [];
   const chipJobs = []; /* chips draw after every ring, so none is buried */
+  /* fixed furniture a chip must not cover: right table card, right
+     temperature tag, steam warning, combo chip, hint button */
+  const chipObstacles = [
+    { x: SH.PLATE.rx - 86, y: 138, w: 172, h: 60 },
+    { x: SH.PLATE.rx + 98, y: 155, w: 116, h: 42 },
+    { x: 415, y: 104, w: 450, h: 38 },
+    { x: 1010, y: 104, w: 240, h: 38 },
+    { x: 1006, y: 634, w: 234, h: 44 },
+  ];
+  /* right-plate ring bounds, so a chip never buries another swap's
+     numbered badge */
+  const rightRings = course.swaps.filter(s => s.found).map(s => {
+    const pos = swapScreenPos(s, 'right');
+    const ringR = s.zone ? zoneRing[s.zone] : Math.max(34, s.r * SH.PLATE.R * 0.95);
+    return {
+      swap: s, x: pos.x - ringR * 0.85, y: pos.y - ringR * 0.85,
+      w: ringR * 1.7, h: ringR * 1.7,
+    };
+  });
   course.swaps.forEach((swap, i) => {
     if (!swap.found) return;
     const age = G.frozen ? 1000 : now - (swap.foundAt || 0);
@@ -213,30 +234,50 @@ function drawPlay(ctx, t) {
       const pos = swapScreenPos(swap, side);
       const ringR = swap.zone ? zoneRing[swap.zone]
         : Math.max(34, swap.r * SH.PLATE.R * 0.95);
-      /* preferred chip side: card/temp chips hang below, sauce above,
-         utensil chips step toward the plate, food chips face outward */
-      let chipY;
-      if (swap.zone === 'card' || swap.zone === 'temp') chipY = pos.y + ringR + 30;
-      else if (swap.zone === 'sauce') chipY = pos.y - ringR - 30;
-      else if (swap.zone === 'utensil') chipY = pos.y - ringR - 30;
-      else chipY = pos.y + ((side === 'left') === (pos.y > 440) ? ringR + 28 : -ringR - 28);
-      chipY = Math.max(158, Math.min(636, chipY));
-      ctx.font = '800 16px ' + SH.FONT;
-      const chipW = ctx.measureText(swap.label).width + 26;
-      const chipX = Math.max(8, Math.min(SH.W - chipW - 8, pos.x - chipW / 2));
-      for (let tries = 0; tries < 8; tries++) {
-        const hit = chipRects.some(r =>
-          chipX < r.x + r.w && chipX + chipW > r.x &&
-          chipY - 16 < r.y + 16 && chipY + 16 > r.y - 16);
-        if (!hit) break;
-        chipY += (tries % 2 === 0 ? 38 : -76);
-        chipY = Math.max(158, Math.min(636, chipY));
-      }
-      chipRects.push({ x: chipX, y: chipY, w: chipW });
       ctx.save();
       ctx.globalAlpha = Math.min(1, age / 160);
       SH.drawFound(ctx, pos.x, pos.y, ringR, null, Math.max(0.2, pop), 0, i + 1);
       ctx.restore();
+      if (side !== 'right') return; /* name chip once, right plate only */
+      /* Place the chip by scoring candidate spots around its ring:
+         covering another chip or fixed furniture costs most, covering
+         another ring's badge less, diagonals/sides a little - so the
+         chip stays near its ring, clear of its own marker, and never
+         buries a neighbour. Preferred side first: card/temp/candle
+         hang below, sauce/utensil/rim/napkin above, food faces centre. */
+      ctx.font = '800 16px ' + SH.FONT;
+      const chipW = ctx.measureText(swap.label).width + 26;
+      const preferBelow = swap.zone === 'card' || swap.zone === 'temp' ||
+        swap.zone === 'candle' || swap.zone === 'dots' ||
+        (!swap.zone && pos.y <= 440);
+      const vOff = ringR + 28, dOff = chipW / 2 - 10;
+      const candidates = [
+        [0, vOff, preferBelow ? 0 : 6],
+        [0, -vOff, preferBelow ? 6 : 0],
+        [-dOff, vOff, 30], [dOff, vOff, 30],
+        [-dOff, -vOff, 30], [dOff, -vOff, 30],
+        [-(chipW / 2 + ringR * 0.75), 0, 40],
+        [chipW / 2 + ringR * 0.75, 0, 40],
+        [0, ringR + 66, 20], [0, -ringR - 66, 20],
+      ];
+      const overlaps = (x, y, r) =>
+        x < r.x + r.w && x + chipW > r.x && y - 16 < r.y + r.h && y + 16 > r.y;
+      let best = null;
+      candidates.forEach(([dx, dy, penalty]) => {
+        const cx = Math.max(chipW / 2 + 8,
+          Math.min(SH.W - chipW / 2 - 8, pos.x + dx));
+        const cy = Math.max(158, Math.min(636, pos.y + dy));
+        let score = penalty +
+          Math.abs(cx - (pos.x + dx)) * 0.2 + Math.abs(cy - (pos.y + dy)) * 0.2;
+        chipRects.forEach(r => { if (overlaps(cx - chipW / 2, cy, r)) score += 100; });
+        chipObstacles.forEach(r => { if (overlaps(cx - chipW / 2, cy, r)) score += 100; });
+        rightRings.forEach(r => {
+          if (r.swap !== swap && overlaps(cx - chipW / 2, cy, r)) score += 25;
+        });
+        if (!best || score < best.score) best = { cx: cx, cy: cy, score: score };
+      });
+      const chipX = best.cx - chipW / 2, chipY = best.cy;
+      chipRects.push({ x: chipX, y: chipY - 16, w: chipW, h: 32 });
       if (age > i * 40) { /* 40ms stagger: one chip lands at a time */
         chipJobs.push({
           label: swap.label, x: chipX + chipW / 2,

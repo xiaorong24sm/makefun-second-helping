@@ -181,8 +181,9 @@ function codexPair(ctx, kind, x, y) {
     draw(fakeItem(3, 'CARROT', { rot: -0.25 }), lx);
     draw(fakeItem(3, 'CARROT', { rot: 1.25 }), rx);
   } else if (kind === 'count') {
-    draw(fakeItem(4, 'GRAPES', { count: 4, s: 0.34 }), lx);
-    draw(fakeItem(4, 'GRAPES', { count: 8, s: 0.34 }), rx);
+    /* slightly smaller and lower so the grape stem clears the card title */
+    SH.drawItem(ctx, fakeItem(4, 'GRAPES', { count: 4, s: 0.31 }), lx, y + 7, 104);
+    SH.drawItem(ctx, fakeItem(4, 'GRAPES', { count: 8, s: 0.31 }), rx, y + 7, 104);
   } else if (kind === 'sauce') {
     [1, -1].forEach((dir, i) => {
       const cx = i ? rx : lx;
@@ -328,8 +329,8 @@ SH.drawSettlement = function (ctx) {
     '  ·  ' + SH.MODES.find(m => m.id === s.mode).name, 640, 126, 22, '#fff8e8', 'center', 800);
 
   /* ledger */
-  SH.panel(ctx, 120, 162, 600, 372);
-  SH.text(ctx, 'THE BILL', 160, 198, 24, '#8a5a1e', 'left', 900);
+  SH.panel(ctx, 120, 158, 600, 344);
+  SH.text(ctx, 'THE BILL', 160, 190, 24, '#8a5a1e', 'left', 900);
   const lines = [
     ['Swaps caught', s.found + ' / ' + course.swaps.length, '+' + s.swapPoints],
     ['Best combo streak', 'x' + s.bestCombo, ''],
@@ -338,24 +339,24 @@ SH.drawSettlement = function (ctx) {
     ['Time bonus', s.timeLeft !== null ? Math.ceil(s.timeLeft) + 's left x 10' : 'no clock', '+' + s.timeBonus],
   ];
   lines.forEach((ln, i) => {
-    const y = 244 + i * 48;
+    const y = 232 + i * 44;
     SH.text(ctx, ln[0], 160, y, 21, '#33302a', 'left', 800);
     SH.text(ctx, ln[1], 500, y, 21, '#6b5b3e', 'right', 700);
     SH.text(ctx, ln[2], 680, y, 21, ln[2].startsWith('-') ? '#c22f2f' : '#1d7a3a', 'right', 900);
     ctx.strokeStyle = 'rgba(138,90,30,0.3)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(160, y + 24); ctx.lineTo(680, y + 24); ctx.stroke();
   });
-  SH.text(ctx, 'COURSE SCORE', 160, 496, 26, '#33302a', 'left', 900);
-  SH.text(ctx, String(s.score), 680, 496, 38, '#33302a', 'right', 900);
+  SH.text(ctx, 'COURSE SCORE', 160, 468, 26, '#33302a', 'left', 900);
+  SH.text(ctx, String(s.score), 680, 468, 38, '#33302a', 'right', 900);
   if (s.mode === 'banquet') {
-    SH.text(ctx, 'Banquet running total: ' + G.banquetScore, 160, 452, 19, '#6b5b3e', 'left', 800);
+    SH.text(ctx, 'Banquet running total: ' + G.banquetScore, 160, 440, 19, '#6b5b3e', 'left', 800);
   }
 
   /* stamps + menu completion */
-  SH.panel(ctx, 756, 162, 404, 372);
-  SH.text(ctx, 'RECIPE CARDS EARNED', 958, 198, 22, '#8a5a1e', 'center', 900);
+  SH.panel(ctx, 756, 158, 404, 344);
+  SH.text(ctx, 'RECIPE CARDS EARNED', 958, 190, 22, '#8a5a1e', 'center', 900);
   SH.STAMPS.forEach((stamp, i) => {
-    const y = 248 + i * 62;
+    const y = 238 + i * 56;
     const on = s.won && s.stamps[i];
     ctx.beginPath(); ctx.arc(816, y, 24, 0, Math.PI * 2);
     ctx.fillStyle = on ? ['#1d7a3a', '#2e6b9e', '#a03d63'][i] : 'rgba(0,0,0,0.12)';
@@ -365,32 +366,63 @@ SH.drawSettlement = function (ctx) {
     SH.text(ctx, stamp.name, 856, y - 11, 21, '#33302a', 'left', 900);
     SH.text(ctx, stamp.blurb, 856, y + 13, 15, '#6b5b3e', 'left', 700);
   });
-  SH.text(ctx, 'Cards in the box: ' + G.cardCount() + ' / ' + SH.TOTAL_CARDS, 958, 446, 20, '#33302a', 'center', 900);
+  SH.text(ctx, 'Cards in the box: ' + G.cardCount() + ' / ' + SH.TOTAL_CARDS, 958, 414, 20, '#33302a', 'center', 900);
   SH.MENUS.forEach((menu, mi) => {
     const x = 786 + mi * 60;
     let got = 0;
     for (let c = 0; c < SH.COURSES_PER_MENU; c++) {
       got += (G.save.stamps[mi * SH.COURSES_PER_MENU + c] || []).filter(Boolean).length;
     }
-    SH.rr(ctx, x, 472, 48, 12, 6);
+    SH.rr(ctx, x, 438, 48, 12, 6);
     ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fill();
     if (got) {
-      SH.rr(ctx, x, 472, 48 * got / 24, 12, 6);
+      SH.rr(ctx, x, 438, 48 * got / 24, 12, 6);
       ctx.fillStyle = menu.accent; ctx.fill();
     }
-    SH.text(ctx, menu.name.split(' ')[0], x + 24, 500, 12.5, '#6b5b3e', 'center', 800);
+    SH.text(ctx, menu.name.split(' ')[0], x + 24, 464, 12.5, '#6b5b3e', 'center', 800);
+  });
+
+  /* the evidence: every swap named, numbered, checked - visual proof the
+     bill was earned, not just two text panels */
+  SH.panel(ctx, 120, 514, 1040, 92);
+  SH.text(ctx, 'THE EVIDENCE - ' + s.found + ' OF ' + course.swaps.length + ' SWAPS NAMED',
+    640, 534, 17, '#8a5a1e', 'center', 900);
+  course.swaps.forEach((swap, i) => {
+    const col = i % 4, row = Math.floor(i / 4);
+    const x = 140 + col * 256, y = 560 + row * 30, w = 244, h = 26;
+    SH.rr(ctx, x, y - h / 2, w, h, 13);
+    ctx.fillStyle = swap.found ? '#1d7a3a' : 'rgba(0,0,0,0.14)';
+    ctx.fill();
+    ctx.strokeStyle = swap.found ? '#145c2a' : 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 2; ctx.stroke();
+    /* number badge, same red as the ring badges in play */
+    ctx.beginPath(); ctx.arc(x + 16, y, 10, 0, Math.PI * 2);
+    ctx.fillStyle = swap.found ? '#c22f2f' : 'rgba(0,0,0,0.3)';
+    ctx.fill();
+    ctx.strokeStyle = '#fff8e8'; ctx.lineWidth = 2; ctx.stroke();
+    SH.text(ctx, String(i + 1), x + 16, y + 1, 13, '#ffffff', 'center', 900);
+    let labelSize = 14.5;
+    ctx.font = '800 ' + labelSize + 'px ' + SH.FONT;
+    while (ctx.measureText(swap.label).width > w - 62 && labelSize > 10.5) {
+      labelSize -= 0.5;
+      ctx.font = '800 ' + labelSize + 'px ' + SH.FONT;
+    }
+    SH.text(ctx, swap.label, x + 32, y + 1, labelSize,
+      swap.found ? '#ffffff' : 'rgba(51,48,42,0.55)', 'left', 800);
+    SH.text(ctx, swap.found ? '\u2713' : '\u2715', x + w - 16, y + 1, 16,
+      swap.found ? '#ffd23f' : '#c22f2f', 'center', 900);
   });
 
   if (s.won && course.index < SH.TOTAL_COURSES - 1) {
-    SH.addButton(ctx, 330, 572, 300, 54, 'NEXT COURSE >', () => G.startCourse(course.index + 1, s.mode),
+    SH.addButton(ctx, 330, 616, 300, 48, 'NEXT COURSE >', () => G.startCourse(course.index + 1, s.mode),
       { bg: '#1d7a3a', fg: '#ffffff', border: '#145c2a', size: 22 });
   } else if (!s.won) {
-    SH.addButton(ctx, 330, 572, 300, 54, 'TRY AGAIN', () => G.startCourse(course.index, s.mode),
+    SH.addButton(ctx, 330, 616, 300, 48, 'TRY AGAIN', () => G.startCourse(course.index, s.mode),
       { bg: '#c22f2f', fg: '#ffffff', border: '#8e1f1f', size: 22 });
   } else {
-    SH.addButton(ctx, 330, 572, 300, 54, 'FULL BANQUET DONE', () => G.show('atlas'),
+    SH.addButton(ctx, 330, 616, 300, 48, 'FULL BANQUET DONE', () => G.show('atlas'),
       { bg: '#1d7a3a', fg: '#ffffff', border: '#145c2a', size: 20 });
   }
-  SH.addButton(ctx, 660, 572, 300, 54, 'ATLAS', () => G.show('atlas'), { size: 22 });
+  SH.addButton(ctx, 660, 616, 300, 48, 'ATLAS', () => G.show('atlas'), { size: 22 });
   SH.specBar(ctx);
 };
