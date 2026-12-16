@@ -67,8 +67,8 @@ SH.drawMenu = function (ctx, t) {
 
   SH.text(ctx, SH.TITLE, 640, 80, 84, '#fff8e8', 'center', 900);
   SH.text(ctx, SH.TAGLINE, 640, 134, 28, '#f2d492', 'center', 800);
-  SH.chip(ctx, 'STEAM MATCHES - SPARE IT (-1 BITE)  ·  WRONG NAME = CRITIC BITES -8s',
-    640, 180, '#c22f2f', '#ffffff', 18);
+  SH.chip(ctx, 'STEAM IS NEVER A SWAP · SPARE IT (-1 BITE)  ·  WRONG NAME = -8s',
+    640, 180, '#c22f2f', '#ffffff', 17.5);
 
   const next = G.nextCourse();
   SH.MODES.forEach((mode, i) => {
@@ -313,7 +313,7 @@ SH.drawCodex = function (ctx) {
     }
   });
   SH.addButton(ctx, 46, 626, 200, 40, 'BACK TO MENU', () => G.show('menu'), { size: 18 });
-  SH.chip(ctx, 'STEAM IS NEVER A SWAP - SPARE IT (-1 BITE)', 800, 646, '#c22f2f', '#ffffff', 17);
+  SH.chip(ctx, 'STEAM IS NEVER A SWAP · SPARE IT (-1 BITE)', 800, 646, '#c22f2f', '#ffffff', 16.5);
   SH.specBar(ctx);
 };
 
@@ -366,50 +366,62 @@ SH.drawSettlement = function (ctx) {
     SH.text(ctx, stamp.name, 856, y - 11, 21, '#33302a', 'left', 900);
     SH.text(ctx, stamp.blurb, 856, y + 13, 15, '#6b5b3e', 'left', 700);
   });
-  SH.text(ctx, 'Cards in the box: ' + G.cardCount() + ' / ' + SH.TOTAL_CARDS, 958, 414, 20, '#33302a', 'center', 900);
+  /* the box count as a headline number, not a footnote: big count,
+     one overall progress bar, then the six menu bars - the panel
+     bottom used to sit empty under a single small line */
+  SH.text(ctx, G.cardCount() + ' / ' + SH.TOTAL_CARDS, 958, 408, 40, '#33302a', 'center', 900);
+  SH.text(ctx, 'RECIPE CARDS IN THE BOX', 958, 438, 14, '#8a7a5c', 'center', 800);
+  SH.rr(ctx, 796, 450, 324, 14, 7);
+  ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fill();
+  if (G.cardCount()) {
+    SH.rr(ctx, 796, 450, 324 * G.cardCount() / SH.TOTAL_CARDS, 14, 7);
+    ctx.fillStyle = '#a03d63'; ctx.fill();
+  }
   SH.MENUS.forEach((menu, mi) => {
     const x = 786 + mi * 60;
     let got = 0;
     for (let c = 0; c < SH.COURSES_PER_MENU; c++) {
       got += (G.save.stamps[mi * SH.COURSES_PER_MENU + c] || []).filter(Boolean).length;
     }
-    SH.rr(ctx, x, 438, 48, 12, 6);
+    SH.rr(ctx, x, 472, 48, 10, 5);
     ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fill();
     if (got) {
-      SH.rr(ctx, x, 438, 48 * got / 24, 12, 6);
+      SH.rr(ctx, x, 472, 48 * got / 24, 10, 5);
       ctx.fillStyle = menu.accent; ctx.fill();
     }
-    SH.text(ctx, menu.name.split(' ')[0], x + 24, 464, 12.5, '#6b5b3e', 'center', 800);
+    SH.text(ctx, menu.name.split(' ')[0], x + 24, 492, 11.5, '#6b5b3e', 'center', 800);
   });
+  /* verdict stamp in the ledger's empty top-right, only when earned */
+  if (s.won && s.stamps[2]) SH.stamp(ctx, 'FOOLED!', 598, 192, 27, '#c22f2f', -0.16);
 
   /* the evidence: every swap named, numbered, checked - visual proof the
      bill was earned, not just two text panels */
-  SH.panel(ctx, 120, 514, 1040, 92);
+  SH.panel(ctx, 120, 510, 1040, 102);
   SH.text(ctx, 'THE EVIDENCE - ' + s.found + ' OF ' + course.swaps.length + ' SWAPS NAMED',
-    640, 534, 17, '#8a5a1e', 'center', 900);
+    640, 530, 19, '#8a5a1e', 'center', 900);
   course.swaps.forEach((swap, i) => {
     const col = i % 4, row = Math.floor(i / 4);
-    const x = 140 + col * 256, y = 560 + row * 30, w = 244, h = 26;
-    SH.rr(ctx, x, y - h / 2, w, h, 13);
+    const x = 140 + col * 256, y = 558 + row * 36, w = 244, h = 32;
+    SH.rr(ctx, x, y - h / 2, w, h, 16);
     ctx.fillStyle = swap.found ? '#1d7a3a' : 'rgba(0,0,0,0.14)';
     ctx.fill();
     ctx.strokeStyle = swap.found ? '#145c2a' : 'rgba(0,0,0,0.25)';
     ctx.lineWidth = 2; ctx.stroke();
     /* number badge, same red as the ring badges in play */
-    ctx.beginPath(); ctx.arc(x + 16, y, 10, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(x + 18, y, 12, 0, Math.PI * 2);
     ctx.fillStyle = swap.found ? '#c22f2f' : 'rgba(0,0,0,0.3)';
     ctx.fill();
     ctx.strokeStyle = '#fff8e8'; ctx.lineWidth = 2; ctx.stroke();
-    SH.text(ctx, String(i + 1), x + 16, y + 1, 13, '#ffffff', 'center', 900);
-    let labelSize = 14.5;
+    SH.text(ctx, String(i + 1), x + 18, y + 1, 15, '#ffffff', 'center', 900);
+    let labelSize = 16.5;
     ctx.font = '800 ' + labelSize + 'px ' + SH.FONT;
-    while (ctx.measureText(swap.label).width > w - 62 && labelSize > 10.5) {
+    while (ctx.measureText(swap.label).width > w - 68 && labelSize > 11.5) {
       labelSize -= 0.5;
       ctx.font = '800 ' + labelSize + 'px ' + SH.FONT;
     }
-    SH.text(ctx, swap.label, x + 32, y + 1, labelSize,
+    SH.text(ctx, swap.label, x + 37, y + 1, labelSize,
       swap.found ? '#ffffff' : 'rgba(51,48,42,0.55)', 'left', 800);
-    SH.text(ctx, swap.found ? '\u2713' : '\u2715', x + w - 16, y + 1, 16,
+    SH.text(ctx, swap.found ? '\u2713' : '\u2715', x + w - 17, y + 1, 18,
       swap.found ? '#ffd23f' : '#c22f2f', 'center', 900);
   });
 

@@ -38,6 +38,53 @@ SH.chip = function (ctx, str, cx, cy, bg, fg, size) {
   return { x: x, y: cy - size * 0.95, w: w, h: size * 1.9 };
 };
 
+/* Rubber stamp: double-ruled rounded border, transparent middle, slight
+   tilt. Transparent on purpose - a stamp can overlap a placemat corner
+   without hiding a difference underneath it. */
+SH.stamp = function (ctx, str, cx, cy, size, color, angle) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle || 0);
+  ctx.globalAlpha = 0.92;
+  ctx.font = '900 ' + size + 'px ' + SH.FONT;
+  const w = ctx.measureText(str).width + size * 1.5;
+  const h = size * 1.72;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(3, size * 0.14);
+  SH.rr(ctx, -w / 2, -h / 2, w, h, size * 0.34);
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1.6, size * 0.06);
+  SH.rr(ctx, -w / 2 + size * 0.17, -h / 2 + size * 0.17,
+    w - size * 0.34, h - size * 0.34, size * 0.24);
+  ctx.stroke();
+  SH.text(ctx, str, 0, size * 0.05, size, color, 'center', 900);
+  ctx.restore();
+  return { w: w, h: h };
+};
+
+/* Little chef hat, drawn at (x, y) as the stamp's companion mark. */
+SH.chefHat = function (ctx, x, y, s, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle || 0);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#fff8e8';
+  ctx.strokeStyle = 'rgba(43,28,16,0.85)';
+  ctx.lineWidth = 3.2;
+  /* three puffs */
+  [[-17, -6, 14], [0, -14, 17], [17, -6, 14]].forEach(([px, py, pr]) => {
+    ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  });
+  /* band */
+  SH.rr(ctx, -24, 2, 48, 17, 5);
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(138,90,30,0.8)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(-24, 10.5); ctx.lineTo(24, 10.5); ctx.stroke();
+  ctx.restore();
+};
+
 /* ---------- one plated component ---------- */
 function shade(ctx, pathFn, main, dark, light) {
   pathFn(); ctx.fillStyle = main; ctx.fill();
@@ -66,10 +113,10 @@ SH.drawItem = function (ctx, it, cx, cy, R) {
   ctx.save();
   ctx.translate(x, y); ctx.rotate(it.rot);
   /* drop shadow: lifts each component off the plate and off its neighbours */
-  ctx.fillStyle = 'rgba(60,40,20,0.16)';
-  ctx.beginPath(); ctx.ellipse(7, r * 0.3, r * 1.02, r * 0.86, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(60,40,20,0.30)';
-  ctx.beginPath(); ctx.ellipse(4, r * 0.2, r * 0.92, r * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(56,36,16,0.22)';
+  ctx.beginPath(); ctx.ellipse(8, r * 0.34, r * 1.04, r * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(56,36,16,0.38)';
+  ctx.beginPath(); ctx.ellipse(4, r * 0.22, r * 0.94, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
   const P = {
     disc: () => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); },
     ball: () => { ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); },
@@ -660,8 +707,11 @@ SH.drawSetting = function (ctx, course, side, cx, t, reduced) {
   ctx.beginPath(); ctx.arc(cx, cy, R * 0.86, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 4; ctx.stroke();
   ctx.beginPath(); ctx.arc(cx, cy, R * 0.845, 0, Math.PI * 2);
-  /* slightly deeper well so pale components keep their edge against it */
-  ctx.fillStyle = 'rgba(150,110,60,0.13)'; ctx.fill();
+  /* deeper warm well: pale components (cracker, egg, cream) keep a
+     value step against the plate instead of dissolving into it */
+  ctx.fillStyle = 'rgba(146,104,52,0.20)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.845, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(120,84,40,0.45)'; ctx.lineWidth = 2.5; ctx.stroke();
 
   /* rim pattern: a ring of bold dots, or radial stripes. Drawn before the
      food so components sit on top; the gaps still read at thumbnail size. */
@@ -721,84 +771,86 @@ SH.drawSetting = function (ctx, course, side, cx, t, reduced) {
   }
   ctx.restore();
 
-  /* Steam: two thin translucent wisps per plate, drawn in three passes
-     (soft glow, body, bright core) at low alpha so the food, the rings
-     and the name chips stay readable through it. Shape and phase depend
-     only on wisp index and time - never on the side - so both plates
-     steam identically. It is never a swap. Ambient layer: the slowest
-     motion on screen, and still under prefers-reduced-motion. */
+  /* Steam: two soft warm wisps per plate, built from overlapping
+     radial-gradient puffs along an S-curve - wide, ivory, translucent,
+     dissolving at the top. The old thin blue-white strokes read as
+     scratches on the screenshot; puffs read as heat at a glance.
+     Shape and phase depend only on wisp index and time - never on the
+     side - so both plates steam identically. It is never a swap.
+     Ambient layer: the slowest motion on screen, and still under
+     prefers-reduced-motion. Alpha stays low enough that food, rings
+     and labels read through it, and the base is faintest of all so a
+     component under the steam is never hidden. */
   ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   for (let i = -1; i <= 1; i += 2) {
-    const baseX = cx + i * 92;
-    const drift = reduced ? 0 : Math.sin(t * 0.0009 + i * 1.7) * 7;
+    const baseX = cx + i * 88;
+    const drift = reduced ? 0 : Math.sin(t * 0.0009 + i * 1.7) * 6;
     const phase = (reduced ? 0 : t * 0.0016) + i * 2.1;
-    const breathe = 0.9 + 0.1 * Math.sin((reduced ? 0 : t * 0.0012) + i);
-    const pts = [];
-    for (let s = 0; s <= 24; s++) {
-      const p = s / 24;
-      const yy = cy - R * 0.44 - p * 146;
-      const xx = baseX + Math.sin(p * 3.6 + phase) * 17 * p + drift * p;
-      pts.push([xx, yy]);
+    const breathe = 0.92 + 0.08 * Math.sin((reduced ? 0 : t * 0.0012) + i);
+    const steps = 16;
+    for (let s = 0; s <= steps; s++) {
+      const p = s / steps;
+      const yy = cy - R * 0.40 - p * 138;
+      const xx = baseX + Math.sin(p * 3.4 + phase) * 15 * p + drift * p;
+      const rad = 12 + p * 21; /* puffs swell as they rise and thin out */
+      /* envelope: faint at the food, fullest mid-rise, gone at the top */
+      const env = Math.sin(Math.PI * Math.min(1, 0.12 + p * 0.95));
+      const a = 0.37 * env * breathe;
+      if (a < 0.012) continue;
+      const puff = ctx.createRadialGradient(xx, yy, 1, xx, yy, rad);
+      puff.addColorStop(0, 'rgba(255,246,228,' + a.toFixed(3) + ')');
+      puff.addColorStop(0.55, 'rgba(250,238,216,' + (a * 0.55).toFixed(3) + ')');
+      puff.addColorStop(1, 'rgba(246,232,208,0)');
+      ctx.fillStyle = puff;
+      ctx.beginPath(); ctx.arc(xx, yy, rad, 0, Math.PI * 2); ctx.fill();
     }
-    /* segmented passes: alpha ramps up as the wisp leaves the food, so
-       steam never hides a component (or a swap) near its base */
-    const pass = (style, width, a0, a1) => {
-      ctx.strokeStyle = style;
-      ctx.lineWidth = width;
-      for (let s = 1; s < pts.length; s++) {
-        const p = s / (pts.length - 1);
-        ctx.globalAlpha = breathe * (a0 + (a1 - a0) * Math.min(1, p / 0.45));
-        ctx.beginPath();
-        ctx.moveTo(pts[s - 1][0], pts[s - 1][1]);
-        ctx.lineTo(pts[s][0], pts[s][1]);
-        ctx.stroke();
-      }
-    };
-    const wCore = 6;
-    ctx.shadowColor = 'rgba(235,245,255,0.45)';
-    ctx.shadowBlur = 8;
-    pass('rgba(220,238,255,0.14)', wCore * 2.5, 0.3, 1);
-    ctx.shadowBlur = 0;
-    pass('rgba(238,248,255,0.30)', wCore * 1.65, 0.35, 1);
-    pass('rgba(255,255,255,0.40)', wCore, 0.4, 1);
-    /* puff where the wisp dissolves, same spot on both plates */
-    const tip = pts[pts.length - 1];
-    const puff = ctx.createRadialGradient(tip[0], tip[1], 2, tip[0], tip[1], 18);
-    puff.addColorStop(0, 'rgba(255,255,255,0.38)');
-    puff.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.globalAlpha = breathe;
-    ctx.fillStyle = puff;
-    ctx.beginPath(); ctx.arc(tip[0], tip[1], 18, 0, Math.PI * 2); ctx.fill();
+    /* one brighter thread through the middle of the wisp, still soft */
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let s = 1; s <= steps; s++) {
+      const p0 = (s - 1) / steps, p1 = s / steps;
+      const pt = p => [
+        baseX + Math.sin(p * 3.4 + phase) * 15 * p + drift * p,
+        cy - R * 0.40 - p * 138,
+      ];
+      const env = Math.sin(Math.PI * Math.min(1, 0.12 + p1 * 0.95));
+      ctx.globalAlpha = 0.16 * env * breathe;
+      ctx.strokeStyle = '#fffaf0';
+      ctx.lineWidth = 5 + p1 * 7;
+      ctx.beginPath();
+      ctx.moveTo(pt(p0)[0], pt(p0)[1]);
+      ctx.lineTo(pt(p1)[0], pt(p1)[1]);
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
   }
   ctx.restore();
 
-  /* table card */
+  /* table card - shrunk so the top row stops shouting over the plates;
+     the swap still reads (TABLE 9 vs TABLE 18) at this size */
   const cardY = cy - 1.28 * R;
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
-  SH.rr(ctx, cx - 86, cardY - 30, 172, 60, 10);
+  SH.rr(ctx, cx - 74, cardY - 25, 148, 50, 9);
   ctx.fillStyle = '#fff8e8'; ctx.fill();
   ctx.restore();
-  SH.rr(ctx, cx - 86, cardY - 30, 172, 60, 10);
+  SH.rr(ctx, cx - 74, cardY - 25, 148, 50, 9);
   ctx.strokeStyle = menu.rim; ctx.lineWidth = 3; ctx.stroke();
-  SH.text(ctx, data.card, cx, cardY - 9, 27, '#33302a', 'center', 900);
-  SH.text(ctx, menu.name.toUpperCase() + ' MENU', cx, cardY + 16, 13, '#8a7a5c', 'center', 800);
+  SH.text(ctx, data.card, cx, cardY - 8, 23, '#33302a', 'center', 900);
+  SH.text(ctx, menu.name.toUpperCase() + ' MENU', cx, cardY + 13, 11.5, '#8a7a5c', 'center', 800);
 
-  /* temperature tag */
+  /* temperature tag, same shrink */
   const tagColors = { HOT: '#c22f2f', WARM: '#d97c16', CHILLED: '#2e6b9e' };
   const tx = cx + 0.78 * R, ty = cy - 1.24 * R;
   ctx.save();
   ctx.translate(tx, ty); ctx.rotate(0.06);
   ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
-  SH.rr(ctx, -58, -21, 116, 42, 21);
+  SH.rr(ctx, -48, -17, 96, 34, 17);
   ctx.fillStyle = tagColors[data.temp]; ctx.fill();
   ctx.restore();
   ctx.save();
   ctx.translate(tx, ty); ctx.rotate(0.06);
-  SH.text(ctx, data.temp, 0, 1, 21, '#ffffff', 'center', 900);
+  SH.text(ctx, data.temp, 0, 1, 17, '#ffffff', 'center', 900);
   ctx.restore();
 };
 

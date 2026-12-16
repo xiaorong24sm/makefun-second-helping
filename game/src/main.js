@@ -196,9 +196,14 @@ function drawPlay(ctx, t) {
   SH.drawSetting(ctx, course, 'right', SH.PLATE.rx, t, G.reduced);
   ctx.restore();
 
-  /* found rings + numbered check badges on BOTH plates, but the name
-     chip is drawn ONCE per swap, anchored to the right plate: ten green
-     pills said everything twice and buried the food. Chips stagger in. */
+  /* found rings + numbered check badges on BOTH plates, but name chips
+     are rationed: at most THREE big labels on screen, the three most
+     recently caught swaps. Older catches keep only ring + number +
+     check - five green pills crowded the right plate and buried the
+     food, and the settlement evidence strip names all eight anyway.
+     Each chip carries a thin leader line to its ring and pops in with
+     the Playful ease-out-back (260ms, decelerating entrance); only the
+     newest chip moves, well under the one-third rule. */
   const now = performance.now();
   const zoneRing = {
     temp: 54, card: 64, utensil: 60, sauce: 58,
@@ -206,14 +211,23 @@ function drawPlay(ctx, t) {
   };
   const chipRects = [];
   const chipJobs = []; /* chips draw after every ring, so none is buried */
+  const foundOrder = course.swaps
+    .map((swap, i) => ({ swap: swap, i: i }))
+    .filter(e => e.swap.found)
+    .sort((a, b) => ((a.swap.foundAt || 0) - (b.swap.foundAt || 0)) || (a.i - b.i));
+  const chipSet = new Set(foundOrder.slice(-3).map(e => e.swap));
   /* fixed furniture a chip must not cover: right table card, right
-     temperature tag, steam warning, combo chip, hint button */
+     temperature tag, steam warning, combo chip, hint button, stamp */
   const chipObstacles = [
-    { x: SH.PLATE.rx - 86, y: 138, w: 172, h: 60 },
-    { x: SH.PLATE.rx + 98, y: 155, w: 116, h: 42 },
-    { x: 415, y: 104, w: 450, h: 38 },
+    { x: SH.PLATE.rx - 74, y: 143, w: 148, h: 50 },
+    { x: SH.PLATE.rx + 108, y: 159, w: 96, h: 34 },
+    { x: SH.PLATE.lx - 74, y: 143, w: 148, h: 50 },
+    { x: SH.PLATE.lx + 108, y: 159, w: 96, h: 34 },
+    { x: 0, y: 100, w: 430, h: 44 },
+    { x: 400, y: 104, w: 480, h: 38 },
     { x: 1010, y: 104, w: 240, h: 38 },
     { x: 1006, y: 634, w: 234, h: 44 },
+    { x: 478, y: 520, w: 324, h: 78 },
   ];
   /* right-plate ring bounds, so a chip never buries another swap's
      numbered badge */
@@ -239,57 +253,103 @@ function drawPlay(ctx, t) {
       SH.drawFound(ctx, pos.x, pos.y, ringR, null, Math.max(0.2, pop), 0, i + 1);
       ctx.restore();
       if (side !== 'right') return; /* name chip once, right plate only */
-      /* Place the chip by scoring candidate spots around its ring:
-         covering another chip or fixed furniture costs most, covering
-         another ring's badge less, diagonals/sides a little - so the
-         chip stays near its ring, clear of its own marker, and never
-         buries a neighbour. Preferred side first: card/temp/candle
-         hang below, sauce/utensil/rim/napkin above, food faces centre. */
-      ctx.font = '800 16px ' + SH.FONT;
-      const chipW = ctx.measureText(swap.label).width + 26;
+      if (!chipSet.has(swap)) return; /* older catch: ring + badge only */
+      /* Place the chip by scoring candidate spots around its ring,
+         biased outward from the plate centre so labels fan around the
+         rim instead of stacking over the food: covering another chip
+         or fixed furniture costs most, covering another ring's badge
+         less. The leader line keeps the pairing unambiguous. */
+      ctx.font = '800 19px ' + SH.FONT;
+      const chipW = ctx.measureText(swap.label).width + 30;
       const preferBelow = swap.zone === 'card' || swap.zone === 'temp' ||
         swap.zone === 'candle' || swap.zone === 'dots' ||
         (!swap.zone && pos.y <= 440);
-      const vOff = ringR + 28, dOff = chipW / 2 - 10;
+      const vOff = ringR + 34, dOff = chipW / 2 - 6;
+      const outA = Math.atan2(pos.y - SH.PLATE.y, pos.x - SH.PLATE.rx);
+      const out = d => [Math.cos(outA) * d, Math.sin(outA) * d];
       const candidates = [
-        [0, vOff, preferBelow ? 0 : 6],
-        [0, -vOff, preferBelow ? 6 : 0],
-        [-dOff, vOff, 30], [dOff, vOff, 30],
-        [-dOff, -vOff, 30], [dOff, -vOff, 30],
-        [-(chipW / 2 + ringR * 0.75), 0, 40],
-        [chipW / 2 + ringR * 0.75, 0, 40],
-        [0, ringR + 66, 20], [0, -ringR - 66, 20],
+        [...out(ringR + 40), 0],
+        [...out(ringR + 92), 16],
+        [0, vOff, preferBelow ? 4 : 12],
+        [0, -vOff, preferBelow ? 12 : 4],
+        [-dOff, vOff, 26], [dOff, vOff, 26],
+        [-dOff, -vOff, 26], [dOff, -vOff, 26],
+        [-(chipW / 2 + ringR * 0.8), 0, 36],
+        [chipW / 2 + ringR * 0.8, 0, 36],
+        [0, ringR + 80, 24], [0, -ringR - 80, 24],
       ];
+      /* eight compass spots just outside the ring, so a label for a
+         corner swap (candle, napkin) can hug its ring diagonally
+         instead of drifting across the gutter */
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        candidates.push([
+          Math.cos(a) * (ringR + chipW * 0.32),
+          Math.sin(a) * (ringR + 42),
+          10,
+        ]);
+      }
       const overlaps = (x, y, r) =>
-        x < r.x + r.w && x + chipW > r.x && y - 16 < r.y + r.h && y + 16 > r.y;
+        x < r.x + r.w && x + chipW > r.x && y - 19 < r.y + r.h && y + 19 > r.y;
       let best = null;
       candidates.forEach(([dx, dy, penalty]) => {
         const cx = Math.max(chipW / 2 + 8,
           Math.min(SH.W - chipW / 2 - 8, pos.x + dx));
-        const cy = Math.max(158, Math.min(636, pos.y + dy));
+        const cy = Math.max(162, Math.min(632, pos.y + dy));
         let score = penalty +
-          Math.abs(cx - (pos.x + dx)) * 0.2 + Math.abs(cy - (pos.y + dy)) * 0.2;
-        chipRects.forEach(r => { if (overlaps(cx - chipW / 2, cy, r)) score += 100; });
-        chipObstacles.forEach(r => { if (overlaps(cx - chipW / 2, cy, r)) score += 100; });
+          Math.abs(cx - (pos.x + dx)) * 0.25 + Math.abs(cy - (pos.y + dy)) * 0.25 +
+          Math.hypot(dx, dy) * 0.07 +
+          /* chips belong to the right plate: drifting into the gutter
+             or over the left plate costs, however clear the spot is */
+          (cx < 660 ? (660 - cx) * 0.55 : 0);
+        chipRects.forEach(r => { if (overlaps(cx - chipW / 2, cy, r)) score += 120; });
+        chipObstacles.forEach(r => { if (overlaps(cx - chipW / 2, cy, r)) score += 120; });
         rightRings.forEach(r => {
-          if (r.swap !== swap && overlaps(cx - chipW / 2, cy, r)) score += 25;
+          if (r.swap !== swap && overlaps(cx - chipW / 2, cy, r)) score += 30;
         });
         if (!best || score < best.score) best = { cx: cx, cy: cy, score: score };
       });
       const chipX = best.cx - chipW / 2, chipY = best.cy;
-      chipRects.push({ x: chipX, y: chipY - 16, w: chipW, h: 32 });
-      if (age > i * 40) { /* 40ms stagger: one chip lands at a time */
-        chipJobs.push({
-          label: swap.label, x: chipX + chipW / 2,
-          y: chipY + (1 - p) * 14, alpha: Math.min(1, age / 160),
-        });
-      }
+      chipRects.push({ x: chipX, y: chipY - 19, w: chipW, h: 38 });
+      /* entrance: 260ms ease-out-back pop + rise, alpha first */
+      const ep = G.frozen ? 1 : Math.min(1, age / 260);
+      const back = 1 + 2.7 * Math.pow(ep - 1, 3) + 1.7 * Math.pow(ep - 1, 2);
+      chipJobs.push({
+        label: swap.label, x: best.cx,
+        y: chipY + (1 - ep) * 12,
+        alpha: G.frozen ? 1 : Math.min(1, age / 150),
+        scale: 0.82 + 0.18 * back,
+        ringX: pos.x, ringY: pos.y, ringR: ringR,
+      });
     });
+  });
+  /* leader lines first, under the chips: halo pass, green pass, end dot */
+  chipJobs.forEach(job => {
+    const dx = job.x - job.ringX, dy = job.y - job.ringY;
+    const len = Math.hypot(dx, dy) || 1;
+    const ex = job.ringX + dx / len * job.ringR * 0.94;
+    const ey = job.ringY + dy / len * job.ringR * 0.94;
+    ctx.save();
+    ctx.globalAlpha = job.alpha;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,248,232,0.75)';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(job.x, job.y); ctx.stroke();
+    ctx.strokeStyle = '#1d7a3a';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(job.x, job.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#1d7a3a'; ctx.fill();
+    ctx.strokeStyle = '#fff8e8'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
   });
   chipJobs.forEach(job => {
     ctx.save();
     ctx.globalAlpha = job.alpha;
-    SH.chip(ctx, job.label, job.x, job.y, '#1d7a3a', '#ffffff', 16);
+    ctx.translate(job.x, job.y);
+    ctx.scale(job.scale, job.scale);
+    ctx.translate(-job.x, -job.y);
+    SH.chip(ctx, job.label, job.x, job.y, '#1d7a3a', '#ffffff', 19);
     ctx.restore();
   });
 
@@ -349,9 +409,15 @@ function drawPlay(ctx, t) {
     ctx.strokeStyle = i < G.bites ? '#ffd23f' : '#33302a'; ctx.lineWidth = 3.5; ctx.stroke();
     if (i < G.bites) SH.text(ctx, '\u2715', x, y + 1, 19, '#ffffff', 'center', 900);
   }
-  SH.chip(ctx, 'STEAM MATCHES - SPARE IT (-1 BITE)', 640, 122, '#c22f2f', '#ffffff', 18);
-  SH.chip(ctx, 'COMBO x' + comboMult() + '  (streak ' + G.streak + ')', 1128, 122,
-    G.streak >= 3 ? '#1d7a3a' : 'rgba(16,14,10,0.85)', '#ffffff', 17);
+  SH.chip(ctx, 'STEAM IS NEVER A SWAP · SPARE IT (-1 BITE)', 640, 122, '#c22f2f', '#ffffff', 16.5);
+  SH.chip(ctx, 'COMBO x' + comboMult() + ' · STREAK ' + G.streak, 1136, 122,
+    G.streak >= 3 ? '#1d7a3a' : 'rgba(16,14,10,0.85)', '#ffffff', 15.5);
+
+  /* the second verb, stamped in the gutter between the plates where
+     the rims curve away: big, tilted, transparent middle, so it never
+     hides a difference - the chef hat is its companion mark */
+  SH.stamp(ctx, 'NAME THE SWAP!', 640, 556, 31, '#ffd23f', -0.14);
+  SH.chefHat(ctx, 662, 508, 0.82, -0.18);
 
   /* message toast */
   if (G.message && now < G.messageUntil) {
@@ -360,10 +426,10 @@ function drawPlay(ctx, t) {
 
   /* bottom price tag + hint button: the cost of a wrong name, in frame */
   SH.chip(ctx, G.mode === 'critic' ? 'WRONG = CRITIC BITES -1' : 'WRONG = CRITIC BITES -1 · -8s',
-    210, 656, '#c22f2f', '#ffffff', 17);
+    198, 656, '#c22f2f', '#ffffff', 15.5);
   SH.addButton(ctx, 1006, 634, 234, 44, 'HINT  -' + SH.HINT_COST + ' PTS  (H)', useHint,
     { bg: '#2e6b9e', fg: '#ffffff', border: '#1d4a6e', size: 18 });
-  SH.text(ctx, 'H hint · P pause · R restart · Esc menu', 640, 664, 15, 'rgba(255,248,232,0.85)', 'center', 700);
+  SH.text(ctx, 'H hint · P pause · R restart · Esc menu', 640, 664, 14, 'rgba(255,248,232,0.7)', 'center', 700);
   SH.specBar(ctx);
 
   if (G.paused) {
@@ -398,9 +464,14 @@ function stage(shot) {
     seedShowcaseSave(60);
     G.startCourse(37, 'rush'); /* Cheese Room: rim + candle swaps in frame */
     G.frozen = true;
-    /* catch 5 of 8 swaps for a deep-progress cover, 3 still to find */
+    /* catch 5 of 8 swaps for a deep-progress cover, 3 still to find;
+       foundAt increases along the order so the three name chips shown
+       are the last three caught, exactly as in live play */
     const order = [0, 2, 3, 6, 7].filter(i => i < G.course.swaps.length);
-    order.forEach(i => { G.course.swaps[i].found = true; G.course.swaps[i].foundAt = 0; });
+    order.forEach((i, k) => {
+      G.course.swaps[i].found = true;
+      G.course.swaps[i].foundAt = (k + 1) * 1000;
+    });
     G.found = order.length; G.streak = 5; G.bestCombo = 5;
     G.swapPoints = 100 + 100 + 100 + 200 + 200;
     G.bites = 2; G.hints = 0; G.timeLeft = 47;

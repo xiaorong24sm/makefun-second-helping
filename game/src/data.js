@@ -84,11 +84,11 @@ SH.MENUS = [
     items: [
       { name: 'APPLE SLICE', shape: 'wedge',   colors: ['#f3e5c0', '#d9b978', '#fff6dd', '#e4572e', 'RED'] },
       { name: 'PEAR WEDGE',  shape: 'wedge',   colors: ['#dfe8a8', '#a9bd6a', '#f4f8d8', '#7d5ba6', 'PURPLE'] },
-      { name: 'BERRIES',     shape: 'cluster', colors: ['#8e2a4e', '#5d1732', '#c65b83', '#2e5e8e', 'BLUE'] },
+      { name: 'BERRIES',     shape: 'cluster', colors: ['#a02050', '#66122f', '#d86a96', '#2e5e8e', 'BLUE'] },
       { name: 'MINT LEAF',   shape: 'leaf',    colors: ['#3f9e5f', '#256b3c', '#7cc793', '#e9b44c', 'GOLDEN'] },
       { name: 'HONEY',       shape: 'dollop',  colors: ['#e9a13b', '#b96f14', '#ffd27a', '#7a3b8f', 'PURPLE'] },
-      { name: 'WALNUT',      shape: 'cube',    colors: ['#a9744f', '#77502f', '#cf9c6d', '#4f7a3a', 'GREEN'] },
-      { name: 'PLUM HALF',   shape: 'oval',    colors: ['#6d2b5e', '#451a3c', '#a35a92', '#e9b44c', 'GOLDEN'] },
+      { name: 'WALNUT',      shape: 'cube',    colors: ['#8a5a34', '#5c3a1e', '#bd8a58', '#4f7a3a', 'GREEN'] },
+      { name: 'PLUM HALF',   shape: 'oval',    colors: ['#5e1f6e', '#3a1245', '#9a5cb0', '#e9b44c', 'GOLDEN'] },
       { name: 'BLOSSOM',     shape: 'star',    colors: ['#f2a7bb', '#d1708c', '#ffd3de', '#5b8dd9', 'BLUE'] },
     ],
   },
@@ -96,11 +96,11 @@ SH.MENUS = [
     name: 'Bakery', cloth: '#8a5a33', clothLine: '#a06c40', plate: '#fdf6e9', rim: '#b96f14',
     accent: '#e4572e', temp: 'WARM',
     items: [
-      { name: 'CROISSANT',   shape: 'crescent', colors: ['#c97e35', '#8f5518', '#eda95e', '#7a3b8f', 'PURPLE'] },
+      { name: 'CROISSANT',   shape: 'crescent', colors: ['#d98a2e', '#9c5c14', '#f4bc72', '#7a3b8f', 'PURPLE'] },
       { name: 'TOAST',       shape: 'slice',    colors: ['#eec27f', '#c68f3e', '#fff0cd', '#4f7a3a', 'GREEN'] },
       { name: 'JAM',         shape: 'dollop',   colors: ['#c22f4e', '#861c33', '#ee7d97', '#2e5e8e', 'BLUE'] },
       { name: 'BUTTER',      shape: 'cube',     colors: ['#ffe08a', '#e0b84e', '#fff6c9', '#e4572e', 'RED'] },
-      { name: 'BLUEBERRIES', shape: 'cluster',  colors: ['#3d4e8f', '#26325e', '#7286c4', '#c22f4e', 'RED'] },
+      { name: 'BLUEBERRIES', shape: 'cluster',  colors: ['#2f4fb0', '#1d3270', '#7d9be0', '#c22f4e', 'RED'] },
       { name: 'BASIL',       shape: 'leaf',     colors: ['#2f8f4e', '#1c5c30', '#63bd7f', '#e9b44c', 'GOLDEN'] },
       { name: 'EGG',         shape: 'egg',      colors: ['#fff8ec', '#e5d3ae', '#ffffff', '#a8d8ea', 'BLUE'] },
       { name: 'SUGAR STAR',  shape: 'star',     colors: ['#ffffff', '#d9c9a8', '#ffffff', '#f2a7bb', 'PINK'] },
@@ -110,13 +110,13 @@ SH.MENUS = [
     name: 'Grill', cloth: '#33393f', clothLine: '#454e56', plate: '#f4efe4', rim: '#22262b',
     accent: '#ff7b3f', temp: 'HOT',
     items: [
-      { name: 'STEAK',       shape: 'oval',    colors: ['#8a4a2b', '#5c2d16', '#b97a4e', '#4f7a3a', 'GREEN'] },
+      { name: 'STEAK',       shape: 'oval',    colors: ['#7a3b1e', '#4d2210', '#a8623c', '#4f7a3a', 'GREEN'] },
       { name: 'ONION RING',  shape: 'ring',    colors: ['#e8c476', '#b98d3e', '#ffe9b0', '#7a3b8f', 'PURPLE'] },
       { name: 'PEPPER STRIP',shape: 'strip',   colors: ['#d63c2f', '#96241a', '#ff7d6b', '#2f8f4e', 'GREEN'] },
       { name: 'CORN',        shape: 'strip',   colors: ['#f2c94c', '#c79a1e', '#ffe58a', '#5b8dd9', 'BLUE'] },
       { name: 'COLESLAW',    shape: 'cluster', colors: ['#cfe3a8', '#93b464', '#eff7d4', '#f2a7bb', 'PINK'] },
       { name: 'ROSEMARY',    shape: 'leaf',    colors: ['#2e6b46', '#17452a', '#5da377', '#e9b44c', 'GOLDEN'] },
-      { name: 'MUSHROOM',    shape: 'disc',    colors: ['#c9a37e', '#96714c', '#ecd3ae', '#c22f4e', 'RED'] },
+      { name: 'MUSHROOM',    shape: 'disc',    colors: ['#b98d5f', '#7d5a34', '#e0c096', '#c22f4e', 'RED'] },
       { name: 'CHILI',       shape: 'crescent',colors: ['#c22f2f', '#7e1616', '#ff6b5e', '#f2c94c', 'YELLOW'] },
     ],
   },
@@ -128,7 +128,7 @@ SH.MENUS = [
       { name: 'CUCUMBER',    shape: 'ring',    colors: ['#7cc793', '#3f8f57', '#d8f2dc', '#e4572e', 'RED'] },
       { name: 'CARROT',      shape: 'strip',   colors: ['#f07f2e', '#b85510', '#ffb26b', '#5b8dd9', 'BLUE'] },
       { name: 'RADISH',      shape: 'ball',    colors: ['#ee8fab', '#c2547a', '#ffc9d9', '#2e5e8e', 'BLUE'] },
-      { name: 'PEAS',        shape: 'cluster', colors: ['#5dbb63', '#2f7d38', '#a5e3a8', '#e9b44c', 'GOLDEN'] },
+      { name: 'PEAS',        shape: 'cluster', colors: ['#3fae4a', '#226b2c', '#8fd694', '#e9b44c', 'GOLDEN'] },
       { name: 'BASIL LEAF',  shape: 'leaf',    colors: ['#2f9e57', '#1a6335', '#6fce8d', '#c22f4e', 'RED'] },
       { name: 'EGG HALF',    shape: 'egg',     colors: ['#fff8ec', '#e5d3ae', '#ffffff', '#a8d8ea', 'BLUE'] },
       { name: 'PETAL',       shape: 'star',    colors: ['#fadce8', '#e3a9c2', '#fff0f6', '#5b8dd9', 'BLUE'] },
@@ -139,23 +139,23 @@ SH.MENUS = [
     accent: '#e9b44c', temp: 'WARM',
     items: [
       { name: 'CHEESE WEDGE', shape: 'wedge',   colors: ['#f6c90e', '#a87b12', '#ffe58a', '#7a3b8f', 'PURPLE'] },
-      { name: 'GRAPES',       shape: 'cluster', colors: ['#6d3b8f', '#452257', '#a678c9', '#2f8f4e', 'GREEN'] },
-      { name: 'CRACKER',      shape: 'slice',   colors: ['#ecd7a8', '#b98d3e', '#fff3d0', '#4f7a3a', 'GREEN'] },
-      { name: 'FIG HALF',     shape: 'oval',    colors: ['#a85a7d', '#5c2b42', '#d8a4bc', '#e9b44c', 'GOLDEN'] },
-      { name: 'OLIVE',        shape: 'ball',    colors: ['#4e6b1f', '#2f4510', '#93b464', '#c22f4e', 'RED'] },
-      { name: 'HONEYCOMB',    shape: 'cube',    colors: ['#de8f1f', '#9c5c0c', '#ffd27a', '#2e5e8e', 'BLUE'] },
-      { name: 'SAGE LEAF',    shape: 'leaf',    colors: ['#8fb996', '#4c6b50', '#c8e2cc', '#e4572e', 'RED'] },
-      { name: 'QUINCE STAR',  shape: 'star',    colors: ['#d96b43', '#a03d1e', '#ffb08a', '#5b8dd9', 'BLUE'] },
+      { name: 'GRAPES',       shape: 'cluster', colors: ['#7b2fbf', '#4a1a78', '#b07fe0', '#2f8f4e', 'GREEN'] },
+      { name: 'CRACKER',      shape: 'slice',   colors: ['#e8c98a', '#a87b3e', '#fff3d0', '#4f7a3a', 'GREEN'] },
+      { name: 'FIG HALF',     shape: 'oval',    colors: ['#93355e', '#5c1d3a', '#d8a4bc', '#e9b44c', 'GOLDEN'] },
+      { name: 'OLIVE',        shape: 'ball',    colors: ['#5c7a1e', '#354d0e', '#a8c256', '#c22f4e', 'RED'] },
+      { name: 'HONEYCOMB',    shape: 'cube',    colors: ['#e07b12', '#9c5208', '#ffc46b', '#2e5e8e', 'BLUE'] },
+      { name: 'SAGE LEAF',    shape: 'leaf',    colors: ['#6fa287', '#3d6350', '#b9dcc4', '#e4572e', 'RED'] },
+      { name: 'QUINCE STAR',  shape: 'star',    colors: ['#d94f2e', '#9c3318', '#ffb08a', '#5b8dd9', 'BLUE'] },
     ],
   },
   {
     name: 'Dessert Cart', cloth: '#4a2c4f', clothLine: '#5f3a66', plate: '#fdf3f7', rim: '#a03d63',
     accent: '#f2a7bb', temp: 'CHILLED',
     items: [
-      { name: 'SCOOP',        shape: 'ball',    colors: ['#f7c8d8', '#dd93ad', '#ffe6ef', '#5b8dd9', 'BLUE'] },
+      { name: 'SCOOP',        shape: 'ball',    colors: ['#f49ec0', '#c96a90', '#ffd3e4', '#5b8dd9', 'BLUE'] },
       { name: 'CHERRIES',     shape: 'cluster', colors: ['#c22f4e', '#861c33', '#ee7d97', '#2e5e8e', 'BLUE'] },
       { name: 'WAFER',        shape: 'strip',   colors: ['#e0b978', '#b98d3e', '#f7e3b4', '#4f7a3a', 'GREEN'] },
-      { name: 'CHOC SHARD',   shape: 'shard',   colors: ['#5c3421', '#38200f', '#8a5a3a', '#f2a7bb', 'PINK'] },
+      { name: 'CHOC SHARD',   shape: 'shard',   colors: ['#4a2413', '#2a1408', '#7a4a2c', '#f2a7bb', 'PINK'] },
       { name: 'CREAM',        shape: 'dollop',  colors: ['#ffffff', '#e0d4c4', '#ffffff', '#a8d8ea', 'BLUE'] },
       { name: 'STRAWBERRY',   shape: 'wedge',   colors: ['#e2483a', '#a5281c', '#ff8a76', '#7a3b8f', 'PURPLE'] },
       { name: 'MINT SPRIG',   shape: 'leaf',    colors: ['#3f9e5f', '#256b3c', '#7cc793', '#e9b44c', 'GOLDEN'] },
@@ -213,19 +213,19 @@ SH.buildCourse = function (index) {
   const rand = SH.rng(0x5eed0000 + index * 7919 + menuIdx * 131);
   const swapCount = SH.swapsForCourse(index);
 
-  /* --- lay out the base plate on fixed slots with jitter --- */
-  const slots = [{ x: 0, y: 0.02, s: 0.30 }];
+  /* --- lay out the base plate on fixed slots with jitter ---
+     Fifteen components, three rings, real air between them: the old
+     nineteen-piece layout (an extra inner ring of four) read as one
+     purple-brown mass at thumbnail size. Component count is not a
+     claimed number - courses/swaps/kinds/cards are untouched. */
+  const slots = [{ x: 0, y: 0.02, s: 0.275 }];
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2 + 0.35;
-    slots.push({ x: Math.cos(a) * 0.52, y: Math.sin(a) * 0.52, s: 0.245 });
+    slots.push({ x: Math.cos(a) * 0.53, y: Math.sin(a) * 0.53, s: 0.225 });
   }
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2 + 0.05;
-    slots.push({ x: Math.cos(a) * 0.78, y: Math.sin(a) * 0.78, s: 0.195 });
-  }
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2 + 0.85;
-    slots.push({ x: Math.cos(a) * 0.30, y: Math.sin(a) * 0.30, s: 0.155 });
+    slots.push({ x: Math.cos(a) * 0.80, y: Math.sin(a) * 0.80, s: 0.175 });
   }
   /* component order: guarantee clusters, long shapes and garnish are present */
   const order = SH.shuffle(rand, menu.items.map((_, i) => i));
@@ -233,9 +233,9 @@ SH.buildCourse = function (index) {
     const comp = menu.items[order[i % order.length]];
     return {
       id: i, comp: comp, name: comp.name, shape: comp.shape,
-      x: slot.x + (rand() - 0.5) * 0.05,
-      y: slot.y + (rand() - 0.5) * 0.05,
-      s: slot.s * (0.92 + rand() * 0.16),
+      x: slot.x + (rand() - 0.5) * 0.035,
+      y: slot.y + (rand() - 0.5) * 0.035,
+      s: slot.s * (0.94 + rand() * 0.12),
       rot: rand() * Math.PI * 2,
       count: 5 + Math.floor(rand() * 3), /* cluster pile size 5-7 */
       seed: Math.floor(rand() * 1e9),
